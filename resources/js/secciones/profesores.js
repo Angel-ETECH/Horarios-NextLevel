@@ -2011,8 +2011,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
                 mostrarToast(
-                    respuesta.data?.message ||
-                    'Profesor actualizado.',
+                    'Profesor actualizado correctamente.',
                     'success'
                 );
 

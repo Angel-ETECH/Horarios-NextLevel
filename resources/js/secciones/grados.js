@@ -1547,7 +1547,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
 
-                if (gradoEditandoId) {
+                const esEdicion = Boolean(gradoEditandoId);
+                let mensajeExito = '';
+
+                if (esEdicion) {
 
                     await window.axios.put(
                         `/api/grados/${gradoEditandoId}`,
@@ -1555,10 +1558,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
 
 
-                    mostrarMensaje(
-                        'Grado actualizado correctamente.',
-                        'success'
-                    );
+                    mensajeExito = 'Grado actualizado correctamente.';
 
                 } else {
 
@@ -1568,12 +1568,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
 
                     const codigoGenerado = respuesta?.data?.data?.codigo;
-                    mostrarMensaje(
+                    mensajeExito =
                         codigoGenerado
                             ? `Grado creado con código ${codigoGenerado}`
-                            : 'Grado creado correctamente.',
-                        'success'
-                    );
+                            : 'Grado creado correctamente.';
                     paginaActual = 1;
                 }
 
@@ -1585,6 +1583,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     cargarGrados(),
                     cargarEstadisticas()
                 ]);
+
+
+                mostrarMensaje(
+                    mensajeExito,
+                    'success'
+                );
 
 
             } catch (error) {

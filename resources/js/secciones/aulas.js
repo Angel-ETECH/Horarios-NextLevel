@@ -1064,9 +1064,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
 
+                const esEdicion = Boolean(aulaEditandoId);
+
                 let respuesta;
 
-                if (aulaEditandoId) {
+                if (esEdicion) {
 
                     respuesta = await axios.put(
                         `${API_URL}/${aulaEditandoId}`,
@@ -1074,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
 
                     mostrarToast(
-                        respuesta?.data?.message || 'Aula actualizada exitosamente',
+                        'Aula actualizada correctamente.',
                         'success'
                     );
 
