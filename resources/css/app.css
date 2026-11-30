@@ -38,3 +38,60 @@ input[data-codigo-automatico]:disabled {
     line-height: 1.3;
     white-space: normal;
 }
+
+.aviso-sistema { margin: auto; width: min(420px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; border: 0; border-radius: 16px; padding: 24px; color: #102948; background: white; box-shadow: 0 20px 70px #0f274933; }
+.aviso-sistema::backdrop { background: rgb(15 30 54 / 48%); }
+.aviso-sistema header,.aviso-sistema footer { display: flex; align-items: center; gap: 12px; }
+.aviso-sistema header span { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff2d4; color: #81520b; font-weight: 800; }
+.aviso-sistema[data-tipo=exito] header span { background: #daf5ea; color: #12644a; }
+.aviso-sistema:is([data-tipo=error],[data-tipo=eliminar]) header span { background: #fde6e8; color: #a31630; }
+.aviso-sistema[data-tipo=confirmar] header span { background: #e9efff; color: #324e90; }
+.aviso-sistema h2 { font-size: 18px; font-weight: 750; }
+.aviso-sistema p { margin: 16px 0 24px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.aviso-sistema footer { justify-content: flex-end; flex-wrap: wrap; }
+.aviso-sistema button { padding: 9px 16px; border-radius: 8px; background: #102948; color: white; font-weight: 650; }
+.aviso-sistema button[value=cancelar] { color: #263d59; background: #edf2f7; }
+.aviso-sistema[data-tipo=eliminar] button[value=aceptar] { background: #a31630; }
+.aviso-sistema button:focus-visible { outline: 2px solid #496db5; outline-offset: 3px; }
+
+.aviso-sistema { padding: 0; border: 1px solid #e0e8f2; border-radius: 20px; }
+.aviso-sistema header { padding: 22px 24px 0; align-items: center; }
+.aviso-sistema header span { width: 46px; height: 46px; border-radius: 14px; font-size: 22px; }
+.aviso-sistema p { margin: 14px 24px 22px; color: #425670; }
+.aviso-sistema footer { padding: 14px 24px; border-top: 1px solid #e8eef5; background: #f8fafd; }
+.aviso-sistema button { min-height: 42px; cursor: pointer; }
+.aviso-sistema button:hover { filter: brightness(.94); }
+.aviso-carga { position: fixed; z-index: 100; inset: auto 20px 20px auto; width: min(345px, calc(100vw - 40px)); display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid #dbe6f3; background: #fff; color: #102948; box-shadow: 0 12px 45px #10294833; }
+.aviso-carga strong { font-size: 15px; }
+.aviso-carga p { margin-top: 3px; font-size: 13px; color: #526681; }
+.aviso-carga-logo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
+.aviso-carga-logo img { width: 26px; height: 26px; object-fit: contain; }
+.aviso-carga-logo::before { content: ''; position: absolute; inset: 0; border: 2px solid #e1ebf8; border-top-color: #345cb2; border-radius: 50%; animation: aviso-giro 900ms linear infinite; }
+@keyframes aviso-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aviso-carga-logo::before { animation: none; } }
+
+.aviso-carga-listo {
+    border-color: #bce4d3;
+    background: linear-gradient(110deg, #effaf4, #fff 70%);
+    color: #155f45;
+}
+.aviso-carga-listo .aviso-carga-logo { background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px #d7ece2; }
+.aviso-carga-listo .aviso-carga-logo::before { content: none; }
+.aviso-carga-check {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #16825b;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 750;
+    animation: aviso-check 320ms ease-out both;
+}
+@keyframes aviso-check { from { opacity: 0; transform: scale(.65); } 70% { opacity: 1; transform: scale(1.1); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .aviso-carga-check { animation: none; } }

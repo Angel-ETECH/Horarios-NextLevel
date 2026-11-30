@@ -424,7 +424,7 @@ function assignmentFixture(get = async () => availability(4)) {
         asignacionEditandoId: null,
         programacionManual: { validar: () => true, limpiar() {}, cargar() {} },
         asignaciones: [{ id: 1, aula_id: 1, profesor: { estado: 'activo' } }],
-        alert: message => alerts.push(message), confirm: () => true,
+        avisar: message => alerts.push(message), confirmar: async () => true,
         pintarResumenDisponibilidad: (summary, state) => summaries.push({ summary, state }),
         pintarResumenRecesos: (message, state) => recesses.push({ message, state }),
         mostrarEstado: (...args) => statuses.push(args), cargarAsignaciones: async () => {},
@@ -773,7 +773,7 @@ test('editing retains unavailable references and leaves a missing aula unselecte
         observacionesInput: {}, guardarTexto: {}, asignacionEditandoId: null,
         programacionManual: { cargar() {} },
         document: { createElement: () => ({ dataset: {} }) },
-        window: { scrollTo() {} }, alert() {}, actualizarCustomSelect() {},
+        window: { scrollTo() {} }, avisar() {}, actualizarCustomSelect() {},
         actualizarContadorObservaciones() {}, actualizarTodosCustomSelect() {},
         actualizarResumenDisponibilidad() {}, actualizarResumenRecesos() {}, ocultarEstado() {},
     });

@@ -1,3 +1,4 @@
+import { avisar, confirmar } from '../avisos.js';
 document.addEventListener('DOMContentLoaded', () => {
 
     // =========================================================
@@ -1444,11 +1445,11 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
 
-            alert(
+            avisar(
                 mensajeError(
                     error,
                     'No se pudieron cargar los profesores.'
-                )
+                ), 'error'
             );
         }
 
@@ -2225,11 +2226,11 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarPersonalizados();
 
 
-            alert(
+            avisar(
                 mensajeError(
                     error,
                     'No se pudo cargar la disponibilidad del profesor.'
-                )
+                ), 'error'
             );
 
         } finally {
@@ -2364,7 +2365,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         !profesorSelect.value
                     ) {
 
-                        alert(
+                        avisar(
                             'Primero selecciona un profesor.'
                         );
 
@@ -2392,7 +2393,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             'receso-slot'
                         )
                     ) {
-                        alert(
+                        avisar(
                             'Ese bloque corresponde a un receso y no puede marcarse como disponibilidad.'
                         );
 
@@ -2454,7 +2455,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         !profesorSelect.value
                     ) {
 
-                        alert(
+                        avisar(
                             'Primero selecciona un profesor.'
                         );
 
@@ -2575,7 +2576,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 !profesorSelect.value
             ) {
 
-                alert(
+                avisar(
                     'Primero selecciona un profesor.'
                 );
 
@@ -2625,7 +2626,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 !profesorSelect.value
             ) {
 
-                alert(
+                avisar(
                     'Primero selecciona un profesor.'
                 );
 
@@ -3052,7 +3053,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 !profesorSelect.value
             ) {
 
-                alert(
+                avisar(
                     'Primero selecciona un profesor.'
                 );
 
@@ -3080,7 +3081,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 !horaFin
             ) {
 
-                alert(
+                avisar(
                     'Completa el día, hora de inicio y hora de fin.'
                 );
 
@@ -3093,7 +3094,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 horaFin
             ) {
 
-                alert(
+                avisar(
                     'La hora de fin debe ser posterior a la hora de inicio.'
                 );
 
@@ -3109,7 +3110,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 HORA_MAXIMA_PERMITIDA
             ) {
 
-                alert(
+                avisar(
                     'La disponibilidad debe estar entre las 07:00 y las 20:00.'
                 );
 
@@ -3117,17 +3118,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (minutosEntre(horaInicio, horaFin) < 30) {
-                alert('El bloque de disponibilidad debe tener al menos 30 minutos de duración.');
+                avisar('El bloque de disponibilidad debe tener al menos 30 minutos de duración.');
                 return;
             }
 
             if (!reservasCargadas) {
-                alert('Espera a que se cargue la disponibilidad del profesor.');
+                avisar('Espera a que se cargue la disponibilidad del profesor.');
                 return;
             }
             const reserva = reservaQueCruza(dia, horaInicio, horaFin);
             if (reserva) {
-                alert(`${mensajeReserva(reserva)}. Selecciona otro rango o retira primero esa disponibilidad.`);
+                avisar(`${mensajeReserva(reserva)}. Selecciona otro rango o retira primero esa disponibilidad.`);
                 return;
             }
 
@@ -3140,7 +3141,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (
                 receso
             ) {
-                alert(
+                avisar(
                     `Ese rango cruza ${receso.nombre} (${receso.hora_inicio} - ${receso.hora_fin}).`
                 );
 
@@ -3187,7 +3188,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 traslapePersonalizado
             ) {
 
-                alert(
+                avisar(
                     'Ese horario se traslapa con otro horario personalizado del mismo día.'
                 );
 
@@ -3500,7 +3501,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 !profesorId
             ) {
 
-                alert(
+                avisar(
                     'Primero selecciona un profesor.'
                 );
 
@@ -3554,13 +3555,13 @@ document.addEventListener('DOMContentLoaded', () => {
             ];
 
             if (!reservasCargadas) {
-                alert('No se pudo comprobar la reserva de la otra institución. Vuelve a seleccionar el profesor.');
+                avisar('No se pudo comprobar la reserva de la otra institución. Vuelve a seleccionar el profesor.', 'error');
                 return;
             }
             const cruceReservado = todasLasFranjas.map(franja => reservaQueCruza(franja.dia_semana,
                 franja.hora_inicio, franja.hora_fin)).find(Boolean);
             if (cruceReservado) {
-                alert(`${mensajeReserva(cruceReservado)}. No se guardaron cambios.`);
+                avisar(`${mensajeReserva(cruceReservado)}. No se guardaron cambios.`);
                 return;
             }
 
@@ -3571,7 +3572,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 )
             ) {
 
-                alert(
+                avisar(
                     'Hay horarios que se traslapan. Revisa los bloques y horarios personalizados.'
                 );
 
@@ -3588,14 +3589,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 sinHorarios
             ) {
 
-                const confirmar =
-                    window.confirm(
+                const aceptaEliminar =
+                    await confirmar(
                         'No hay ningún horario seleccionado.\n\nSi continúas, se eliminará la disponibilidad guardada de este profesor para esta institución.\n\n¿Deseas continuar?'
                     );
 
 
                 if (
-                    !confirmar
+                    !aceptaEliminar
                 ) {
                     return;
                 }
@@ -3693,14 +3694,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     sinHorarios
                 ) {
 
-                    alert(
-                        `Disponibilidad eliminada correctamente.\n\nProfesor: ${nombreProfesor}\nInstitución: ${institucionTexto}`
+                    avisar(
+                        `Disponibilidad eliminada correctamente.\n\nProfesor: ${nombreProfesor}\nInstitución: ${institucionTexto}`, 'exito'
                     );
 
                 } else {
 
-                    alert(
-                        `Disponibilidad guardada correctamente.\n\nProfesor: ${nombreProfesor}\nInstitución: ${institucionTexto}\nFranjas guardadas: ${todasLasFranjas.length}`
+                    avisar(
+                        `Disponibilidad guardada correctamente.\n\nProfesor: ${nombreProfesor}\nInstitución: ${institucionTexto}\nFranjas guardadas: ${todasLasFranjas.length}`, 'exito'
                     );
                 }
 
@@ -3713,11 +3714,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
 
-                alert(
+                avisar(
                     mensajeError(
                         error,
                         'No se pudo guardar la disponibilidad.'
-                    )
+                    ), 'error'
                 );
 
 

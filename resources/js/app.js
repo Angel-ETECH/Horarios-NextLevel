@@ -1,4 +1,8 @@
 import axios from 'axios';
+import { instalarIndicadorCarga } from './avisos';
+
+axios.defaults.timeout = 60000;
+instalarIndicadorCarga(axios);
 
 window.axios = axios;
 

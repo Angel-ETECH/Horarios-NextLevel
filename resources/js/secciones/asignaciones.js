@@ -1,3 +1,4 @@
+import { avisar, confirmar } from '../avisos.js';
 import { iniciarProgramacionAsignacion } from './programacion-asignacion';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -709,7 +710,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (esValido) {
                 pintarResumenRecesos(
-                    recesos.length ? `Recesos fijos: ${recesos.map(
+                    recesos.length ? `Recesos configurados: ${recesos.map(
                         receso =>
                             `${horaCorta(receso.hora_inicio)}-${horaCorta(receso.hora_fin)}`
                     ).join(' · ')}` : 'Sin recesos institucionales definidos para este turno.',
@@ -3261,7 +3262,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!profesorSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona un profesor.'
             );
 
@@ -3271,7 +3272,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!institucionSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona una institución.'
             );
 
@@ -3281,7 +3282,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!cursoSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona un curso.'
             );
 
@@ -3291,7 +3292,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!gradoSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona un grado.'
             );
 
@@ -3301,7 +3302,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!aulaSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona un aula.'
             );
 
@@ -3310,7 +3311,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         if (horasDisponiblesActuales === null) {
-            alert('Espera a que se valide la disponibilidad del profesor. Si la consulta fallo, vuelve a seleccionar el profesor.');
+            avisar('Espera a que se valide la disponibilidad del profesor. Si la consulta fallo, vuelve a seleccionar el profesor.');
             return false;
         }
 
@@ -3319,7 +3320,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .find(select => select.selectedOptions?.[0]?.dataset.noDisponible === '1');
 
             if (noDisponible) {
-                alert('La seleccion original no esta disponible. Selecciona un profesor, curso, grado y aula vigentes antes de activar la asignacion.');
+                avisar('La seleccion original no esta disponible. Selecciona un profesor, curso, grado y aula vigentes antes de activar la asignacion.');
                 return false;
             }
         }
@@ -3336,7 +3337,7 @@ document.addEventListener('DOMContentLoaded', () => {
             horas > 40
         ) {
 
-            alert(
+            avisar(
                 'Las horas asignadas deben ser un número entero entre 1 y 40.'
             );
 
@@ -3349,7 +3350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             horasDisponiblesActuales <= 0
         ) {
 
-            alert(
+            avisar(
                 'Este profesor no tiene disponibilidad guardada para la institución seleccionada.'
             );
 
@@ -3363,7 +3364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 horasDisponiblesActuales
         ) {
 
-            alert(
+            avisar(
                 `Solo hay ${horasDisponiblesActuales} hora(s) disponibles para este profesor en la institución seleccionada.`
             );
 
@@ -3373,8 +3374,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (
             !configuracionRecesosLista
         ) {
-            alert(
-                'No se pudieron validar los recesos institucionales. Vuelve a seleccionar el grado.'
+            avisar(
+                'No se pudieron validar los recesos institucionales. Vuelve a seleccionar el grado.', 'error'
             );
 
             return false;
@@ -3383,7 +3384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!rolSelect.value) {
 
-            alert(
+            avisar(
                 'Selecciona un rol.'
             );
 
@@ -3628,13 +3629,13 @@ document.addEventListener('DOMContentLoaded', () => {
             await cargarAsignaciones();
 
 
-            alert(
+            avisar(
                 avisoGeneracion ||
                 (
                     eraEdicion
                         ? 'Asignación actualizada correctamente.'
                         : 'Asignación creada correctamente.'
-                )
+                ), avisoGeneracion ? 'advertencia' : 'exito'
             );
 
 
@@ -3656,7 +3657,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
 
-            alert(mensaje);
+            avisar(mensaje, 'error');
 
 
         } finally {
@@ -3704,7 +3705,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!asignacion) {
 
-            alert(
+            avisar(
                 'No se encontró la asignación.'
             );
 
@@ -3809,12 +3810,12 @@ document.addEventListener('DOMContentLoaded', () => {
     ) {
         const asignacion = asignaciones.find(item => String(item.id) === String(id));
         if (activar && asignacion?.profesor?.estado !== 'activo') {
-            alert('Activa primero al profesor en Profesores para poder activar su asignacion.');
+            avisar('Activa primero al profesor en Profesores para poder activar su asignacion.');
             return;
         }
         if (activar && !asignacion?.aula_id) {
             editarAsignacion(id);
-            alert('Selecciona el aula y el estado Activo, y guarda la asignacion.');
+            avisar('Selecciona el aula y el estado Activo, y guarda la asignacion.');
             return;
         }
 
@@ -3832,7 +3833,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : '¿Deseas desactivar esta asignación?';
 
 
-        if (!confirm(pregunta)) {
+        if (!await confirmar(pregunta)) {
             return;
         }
 
@@ -3846,14 +3847,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
             const avisoGeneracion = obtenerAvisoGeneracion(response, 'activada');
-            alert(
+            avisar(
                 avisoGeneracion ||
                 response?.data?.message ||
                 (
                     activar
                         ? 'Asignación activada correctamente.'
                         : 'Asignación desactivada correctamente.'
-                )
+                ), avisoGeneracion ? 'advertencia' : 'exito'
             );
 
 
@@ -3882,8 +3883,8 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
 
-            alert(
-                obtenerMensajeError(error)
+            avisar(
+                obtenerMensajeError(error), 'error'
             );
         }
     }
@@ -3909,8 +3910,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'este curso';
 
         const primeraConfirmacion =
-            confirm(
-                `¿Eliminar definitivamente la asignación de ${profesor} en ${curso}? También se quitarán sus clases del horario.`
+            await confirmar(
+                `¿Eliminar definitivamente la asignación de ${profesor} en ${curso}? También se quitarán sus clases del horario.`, 'Eliminar'
             );
 
         if (!primeraConfirmacion) {
@@ -3918,8 +3919,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const segundaConfirmacion =
-            confirm(
-                'Esta acción no solo desactiva: borra la asignación de la lista. ¿Confirmas la eliminación definitiva?'
+            await confirmar(
+                'Esta acción no solo desactiva: borra la asignación de la lista. ¿Confirmas la eliminación definitiva?', 'Eliminar'
             );
 
         if (!segundaConfirmacion) {
@@ -3933,9 +3934,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     `/api/asignaciones/${id}/permanente`
                 );
 
-            alert(
+            avisar(
                 response?.data?.message ||
-                'Asignación eliminada definitivamente.'
+                'Asignación eliminada definitivamente.', 'exito'
             );
 
             if (
@@ -3954,8 +3955,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 error
             );
 
-            alert(
-                obtenerMensajeError(error)
+            avisar(
+                obtenerMensajeError(error), 'error'
             );
         }
     }
