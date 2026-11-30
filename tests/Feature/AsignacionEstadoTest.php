@@ -58,6 +58,7 @@ class AsignacionEstadoTest extends TestCase
             '2026_09_22_091535_create_personal_access_tokens_table.php',
             '2026_10_05_000002_add_aula_to_profesor_curso_table.php',
             '2026_10_12_000001_add_institucion_to_aulas_table.php',
+            '2026_10_21_000001_create_recuperaciones_horario_table.php',
             '2026_11_17_000001_add_niveles_compartidos_to_cursos.php',
             '2026_11_17_000002_create_secuencias_codigos.php',
         ] as $migration) {
@@ -668,7 +669,12 @@ class AsignacionEstadoTest extends TestCase
             foreach (['profesor', 'grado', 'aula'] as $tipo) {
                 $html = view($template, [
                     'horarios' => $data, 'titulo' => 'Horario prueba',
-                    'filtros' => [$tipo.'_id' => $this->asignacion->{$tipo.'_id'}],
+                    'filtros' => [
+                        'profesor_id' => $this->asignacion->profesor_id,
+                        'aula_id' => $this->asignacion->aula_id,
+                        'grado_id' => $this->asignacion->grado_id,
+                        'tipo_consulta' => $tipo,
+                    ],
                 ])->render();
                 $this->assertMatchesRegularExpression('/class="meta-label">'.ucfirst($tipo).'</', $html);
                 $body = explode('<tbody>', $html, 2)[1];

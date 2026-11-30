@@ -517,6 +517,7 @@ test('classroom choices respect institution and preserve rooms shared across lev
             { id: 4, nombre: 'Aula 103', institucion: 'ambos', activo: false },
         ],
         document: { createElement: () => ({}) }, actualizarCustomSelect() {}, nombreAula: aula => aula.nombre,
+        obtenerGradoSeleccionado: () => ({ numero_estudiantes: 0 }),
     });
     context.cargarSelectAulas();
     assert.deepEqual(aulaSelect.options.map(option => option.value), [1, 2]);

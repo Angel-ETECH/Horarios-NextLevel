@@ -328,7 +328,7 @@
                 </h1>
 
                 <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-                    Administra grados, secciones, turnos y capacidades académicas.
+                    Organiza los grupos y turnos que se usan al programar clases.
                 </p>
 
             </div>
@@ -382,7 +382,7 @@
     {{-- =========================================================
          ESTADÍSTICAS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
         <div class="grado-card grado-stat-card grado-stat-blue grado-card-hover rounded-2xl bg-white p-5">
             <div class="flex items-center justify-between gap-4">
@@ -482,85 +482,6 @@
         </div>
 
 
-        <div class="grado-card grado-stat-card grado-stat-blue grado-card-hover rounded-2xl bg-white p-5">
-            <div class="flex items-center justify-between gap-4">
-
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Total estudiantes
-                    </p>
-
-                    <p
-                        id="total-estudiantes-grados"
-                        class="mt-2 text-3xl font-extrabold"
-                        style="color:#1B3A6B;"
-                    >
-                        0
-                    </p>
-
-                    <p class="mt-2 text-xs text-slate-400">
-                        Matriculados actualmente
-                    </p>
-                </div>
-
-                <div
-                    class="flex h-14 w-14 items-center justify-center rounded-2xl"
-                    style="background:#E8EEF7; color:#1B3A6B;"
-                >
-                    <svg
-                        class="h-7 w-7"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    >
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                </div>
-
-            </div>
-        </div>
-
-
-        <div class="grado-card grado-stat-card grado-stat-gray grado-card-hover rounded-2xl bg-white p-5">
-            <div class="flex items-center justify-between gap-4">
-
-                <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Capacidad total
-                    </p>
-
-                    <p
-                        id="capacidad-total-grados"
-                        class="mt-2 text-3xl font-extrabold"
-                        style="color:#64748B;"
-                    >
-                        0
-                    </p>
-
-                    <p class="mt-2 text-xs text-slate-400">
-                        Cupos disponibles por grado
-                    </p>
-                </div>
-
-                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                    <svg
-                        class="h-7 w-7"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    >
-                        <path d="M3 3h18v18H3z"/>
-                        <path d="M8 8h8v8H8z"/>
-                    </svg>
-                </div>
-
-            </div>
-        </div>
 
     </div>
 
@@ -959,7 +880,7 @@
                         </th>
 
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Estudiantes
+                            Plazas necesarias
                         </th>
 
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -1255,55 +1176,24 @@
                 </div>
 
 
-                {{-- CAPACIDAD --}}
                 <div>
-
-                    <label
-                        for="grado-capacidad"
-                        class="mb-2 block text-sm font-medium text-slate-700"
-                    >
-                        Capacidad máxima
-                        <span class="text-red-500">*</span>
+                    <label for="grado-plazas" class="mb-2 block text-sm font-medium text-slate-700">
+                        Plazas necesarias <span class="text-xs font-normal text-slate-500">(opcional)</span>
                     </label>
-
                     <input
-                        id="grado-capacidad"
-                        name="capacidad_maxima"
-                        type="number"
-                        min="1"
-                        max="30"
-                        value="30"
-                        required
-                        class="grado-input w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none"
-                    >
-
-                </div>
-
-
-                {{-- ESTUDIANTES --}}
-                <div>
-
-                    <label
-                        for="grado-estudiantes"
-                        class="mb-2 block text-sm font-medium text-slate-700"
-                    >
-                        Número de estudiantes
-                        <span class="text-red-500">*</span>
-                    </label>
-
-                    <input
-                        id="grado-estudiantes"
+                        id="grado-plazas"
                         name="numero_estudiantes"
                         type="number"
-                        min="0"
-                        max="30"
-                        value="0"
-                        required
+                        min="1"
+                        max="200"
+                        placeholder="Ej. 35"
+                        aria-describedby="grado-plazas-ayuda"
                         class="grado-input w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none"
                     >
-
+                    <p id="grado-plazas-ayuda" class="mt-2 text-xs text-slate-500">
+                        Indica cuántos lugares necesita el grupo en el aula. Si aún no lo sabes, deja el campo vacío.
+                    </p>
                 </div>
-
 
                 {{-- AÑO ACADÉMICO --}}
                 <div>
@@ -1576,7 +1466,7 @@
 
 
         <p class="mt-2 text-xs leading-5 text-slate-400">
-            El backend no permitirá eliminar un grado que tenga alumnos asignados.
+            Si el grupo tiene asignaciones o clases activas, retíralas antes de eliminarlo.
         </p>
 
 

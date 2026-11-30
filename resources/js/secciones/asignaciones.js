@@ -2351,6 +2351,8 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
 
+        const plazas = Number(obtenerGradoSeleccionado()?.numero_estudiantes || 0);
+
         const filtradas =
             aulas
                 .filter(aula => {
@@ -2362,6 +2364,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         return false;
                     }
 
+
+                    if (plazas > 0 && Number(aula.capacidad) < plazas) return false;
 
                     const institucion = normalizarTexto(institucionSelect.value);
                     const institucionAula = normalizarTexto(aula.institucion ?? 'ambos');

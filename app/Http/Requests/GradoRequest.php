@@ -24,8 +24,8 @@ class GradoRequest extends FormRequest
             'nivel' => 'required|in:primaria,secundaria,academia',
             'grado' => 'required|string|max:20',
             'seccion' => 'required|string|max:5',
-            'capacidad_maxima' => 'required|integer|min:1|max:30',
-            'numero_estudiantes' => 'required|integer|min:0|max:30',
+            'capacidad_maxima' => 'sometimes|required|integer|min:1|max:200',
+            'numero_estudiantes' => 'sometimes|required|integer|min:0|max:200',
             'año_academico' => [
                 'required',
                 'integer',
@@ -41,18 +41,18 @@ class GradoRequest extends FormRequest
     {
         return [
             'codigo.unique' => 'El código del grado ya está registrado',
-            'numero_estudiantes.max' => 'El número de estudiantes no puede exceder la capacidad máxima del grado',
-            'año_academico.min' => 'El año académico debe ser 2020 o posterior'
+            'numero_estudiantes.max' => 'Indica hasta 200 plazas para el grupo.',
+            'año_academico.min' => 'Indica un año académico vigente o el año anterior.',
         ];
     }
 
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            if ($this->numero_estudiantes > $this->capacidad_maxima) {
+            if ($this->has('capacidad_maxima') && $this->numero_estudiantes > $this->capacidad_maxima) {
                 $validator->errors()->add(
                     'numero_estudiantes',
-                    'El número de estudiantes no puede exceder la capacidad máxima del grado'
+                    'Las plazas necesarias no pueden superar la capacidad indicada.'
                 );
             }
         });

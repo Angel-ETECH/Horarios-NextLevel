@@ -1508,7 +1508,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </h3>
 
                             <p class="mt-2 text-sm text-slate-400">
-                                La API está protegida con Sanctum.
+                                Vuelve a iniciar sesión para consultar los profesores.
                             </p>
 
                         </td>

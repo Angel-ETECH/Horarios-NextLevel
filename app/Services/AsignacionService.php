@@ -293,7 +293,12 @@ class AsignacionService
             ]);
         }
 
-        Grado::findOrFail($gradoId);
+        $grado = Grado::findOrFail($gradoId);
+        if ($aula->capacidad < $grado->numero_estudiantes) {
+            throw ValidationException::withMessages([
+                'aula_id' => "El aula tiene {$aula->capacidad} plazas y el grupo necesita {$grado->numero_estudiantes}. Elige un aula más amplia.",
+            ]);
+        }
     }
 
     /**

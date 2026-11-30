@@ -264,7 +264,7 @@ class AulaService
         foreach ($gradosConHorarios as $grado) {
             if ($grado && $grado->numero_estudiantes > $nuevaCapacidad) {
                 throw ValidationException::withMessages([
-                    'capacidad' => "No se puede reducir la capacidad a {$nuevaCapacidad} porque el grado '{$grado->nombre_completo}' tiene {$grado->numero_estudiantes} estudiantes"
+                    'capacidad' => "No se puede reducir la capacidad a {$nuevaCapacidad} porque el grado '{$grado->nombre_completo}' necesita {$grado->numero_estudiantes} plazas"
                 ]);
             }
         }

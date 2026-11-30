@@ -370,7 +370,7 @@
                     style="background:#86EFAC;"
                 ></span>
 
-                Datos del backend
+                Registro de cambios
             </div>
 
         </div>
@@ -555,7 +555,7 @@
             </h2>
 
             <p class="mt-1 text-sm text-slate-400">
-                Filtra los registros utilizando los parámetros disponibles en el backend.
+                Busca por fecha, módulo o tipo de cambio.
             </p>
 
         </div>
@@ -1073,7 +1073,7 @@
             </h3>
 
             <p class="mt-2 text-sm leading-6 text-slate-500">
-                El backend intentará regresar el horario a su estado anterior.
+                El sistema comprobará si puede restaurar el horario anterior.
                 Esta acción también quedará registrada en el historial.
             </p>
 
