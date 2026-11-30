@@ -15,6 +15,22 @@ class ExportService
 {
     protected string $path = 'exports/';
 
+    public static function tipoConsulta(array $filtros): ?string
+    {
+        $tipos = ['profesor', 'aula', 'grado', 'curso'];
+        $solicitado = $filtros['tipo_consulta'] ?? null;
+        if (in_array($solicitado, $tipos, true) && !empty($filtros[$solicitado.'_id'])) {
+            return $solicitado;
+        }
+
+        foreach ($tipos as $tipo) {
+            if (!empty($filtros[$tipo.'_id'])) {
+                return $tipo;
+            }
+        }
+        return null;
+    }
+
     private function normalizarDiaSemana(string $dia): string
     {
         $dia = strtolower(trim($dia));

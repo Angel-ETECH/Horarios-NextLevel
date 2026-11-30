@@ -1467,7 +1467,7 @@
                         </p>
 
                         <p class="mt-2 text-xs leading-5 text-slate-400">
-                            Si el curso tiene asignaciones activas, el backend impedirá la eliminación.
+                            Si el curso tiene asignaciones activas, retíralas antes de eliminarlo.
                         </p>
 
                     </div>

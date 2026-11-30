@@ -557,6 +557,11 @@
             width: 100%;
         }
 
+        @media (min-width:1025px) {
+            #horario-render { overflow-x: auto; padding-bottom: 16px; }
+            .horario-grid { grid-template-columns: repeat(7, minmax(190px, 1fr)); min-width: 1402px; }
+        }
+
         .horario-dia {
             min-width: 0;
 

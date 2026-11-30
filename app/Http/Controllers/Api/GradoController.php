@@ -59,7 +59,7 @@ class GradoController extends Controller
 
     public function show($id)
     {
-        $grado = Grado::with(['alumnos', 'cursos', 'horarios'])->findOrFail($id);
+        $grado = Grado::with(['cursos', 'horarios'])->findOrFail($id);
 
         return response()->json([
             'status' => 'success',
@@ -130,8 +130,27 @@ class GradoController extends Controller
                 DB::rollBack();
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'No se puede cambiar el nivel o turno de un grado con asignaciones u horarios activos'
+                    'message' => 'Para desactivar el grado o cambiar su nivel o turno, retira primero sus asignaciones y clases activas.'
                 ], 422);
+            }
+
+            $plazas = $data['numero_estudiantes'] ?? $grado->numero_estudiantes;
+            if ($plazas > $grado->numero_estudiantes) {
+                $aulaPequena = fn ($query) => $query->where('capacidad', '<', $plazas);
+                $asignacion = ProfesorCurso::where('grado_id', $grado->id)->where('activo', true)
+                    ->whereHas('aula', $aulaPequena)->exists();
+                $clase = Horario::where('grado_id', $grado->id)->where('estado', 'activo')
+                    ->whereHas('aula', $aulaPequena)->exists();
+                $recuperacion = \App\Models\RecuperacionHorario::where('estado', 'programada')
+                    ->whereHas('horario', fn ($query) => $query->where('grado_id', $grado->id))
+                    ->whereHas('aula', $aulaPequena)->exists();
+                if ($asignacion || $clase || $recuperacion) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Un aula en uso para este grupo tiene menos plazas. Cambia el aula antes de aumentar las plazas necesarias.',
+                    ], 422);
+                }
             }
 
             $grado->update($data);
@@ -174,7 +193,7 @@ class GradoController extends Controller
                 DB::rollBack();
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'No se puede eliminar el grado porque tiene alumnos asignados'
+                    'message' => 'El grado tiene registros anteriores asociados. Puedes desactivarlo si ya no se usa.'
                 ], 422);
             }
 
@@ -233,8 +252,6 @@ class GradoController extends Controller
                 'por_turno' => Grado::select('turno', DB::raw('count(*) as total'))
                                     ->groupBy('turno')
                                     ->get(),
-                'total_estudiantes' => Grado::sum('numero_estudiantes'),
-                'capacidad_total' => Grado::sum('capacidad_maxima')
             ]
         ]);
     }

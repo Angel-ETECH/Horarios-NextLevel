@@ -1,3 +1,4 @@
+import { avisar } from '../avisos.js';
 const dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const claveBloque = b => `${b.dia_semana}|${b.hora_inicio}|${b.hora_fin}`;
 
@@ -87,7 +88,7 @@ export function iniciarProgramacionAsignacion({ contexto, controles, horas }) {
         validar: () => {
             if (modo() !== 'manual') return true;
             if (!listo || seleccion.size !== Number(horas.value) || [...seleccion.keys()].some(k => !opciones.get(k)?.disponible)) {
-                alert('Selecciona un bloque disponible por cada hora lectiva. Revisa el contador y los horarios marcados.');
+                avisar('Selecciona un bloque disponible por cada hora lectiva. Revisa el contador y los horarios marcados.');
                 return false;
             }
             return true;

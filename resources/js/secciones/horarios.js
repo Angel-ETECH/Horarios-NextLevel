@@ -1,3 +1,6 @@
+import { controlHorasLibres } from '../horas-libres-aula';
+import { fechaActualHorario } from '../calendario-actual';
+import { confirmar } from '../avisos.js';
 import html2canvas from 'html2canvas';
 import './recuperaciones';
 
@@ -23,9 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const vistaBotones =
         document.querySelectorAll('.vista-btn');
-
-    const chkCompleto =
-        $('chk-semana-completa');
 
     const filtroProfesor =
         $('horario-profesor');
@@ -2062,14 +2062,33 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
+    let catalogoAulas = [];
+    let solicitudAulas = 0;
+
+    async function cargarCatalogoAulas() {
+        const institucion = institucionActiva;
+        const solicitud = ++solicitudAulas;
+        try {
+            const { data } = await window.axios.get('/api/aulas', { params: { institucion, activo: 1 } });
+            if (solicitud !== solicitudAulas || institucion !== institucionActiva || vistaActual !== 'aula') return;
+            catalogoAulas = data.data;
+            cargarFiltros(horariosCache.filter(horarioEsDeInstitucion));
+        } catch {
+            if (solicitud === solicitudAulas && vistaActual === 'aula') {
+                mostrarMensaje('No se pudo cargar la lista de aulas. Vuelve a seleccionar «Por aula».', 'error');
+            }
+        }
+    }
+
     function cargarFiltros(
         bloques
     ) {
         const profesores =
             new Map();
 
-        const aulas =
-            new Map();
+        const aulas = new Map(vistaActual === 'aula'
+            ? catalogoAulas.map(aula => [String(aula.id), { id: aula.id, texto: nombreAula(aula) }])
+            : []);
 
         const grados =
             new Map();
@@ -3034,11 +3053,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // AGRUPAR
     // =========================================================
 
-    const getAgrupaPor = () =>
-        vistaActual ===
-        'aula-completa'
-            ? 'aula'
-            : vistaActual;
+    const getAgrupaPor = () => vistaActual;
 
     function agruparBloques(
         bloques
@@ -3147,11 +3162,6 @@ document.addEventListener('DOMContentLoaded', () => {
             aula: [
                 'Horario por aula',
                 'Consulta las clases programadas en cada aula.',
-            ],
-
-            'aula-completa': [
-                'Horario general por aulas',
-                'Vista semanal según la hora real de cada clase.',
             ],
 
             grado: [
@@ -4052,7 +4062,7 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    function rangoTimeline() {
+    function rangoTimeline(paddingSuperior = TIMELINE.paddingSuperior) {
         /*
          * MUY IMPORTANTE:
          *
@@ -4084,8 +4094,7 @@ document.addEventListener('DOMContentLoaded', () => {
             desde,
             hasta,
 
-            paddingSuperior:
-                TIMELINE.paddingSuperior,
+            paddingSuperior,
 
             paddingInferior:
                 TIMELINE.paddingInferior,
@@ -4095,7 +4104,7 @@ document.addEventListener('DOMContentLoaded', () => {
             alto:
                 altoUtil
                 +
-                TIMELINE.paddingSuperior
+                paddingSuperior
                 +
                 TIMELINE.paddingInferior,
         };
@@ -4547,15 +4556,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
 
     function crearEtiquetasTiempo(
-        rango
+        rango, grupo, limites
     ) {
+        function filaReferencia(hora, top, alto) {
+            limites.push(top + alto);
+            return `<div class="horario-timeline-reference-row" style="top:${top}px;height:${alto}px"><span>${esc(hora)}</span></div>`;
+        }
+
         const etiquetas =
             [];
 
         for (
             let minuto = rango.desde;
             minuto <= rango.hasta;
-            minuto += TIMELINE.etiquetaCada
+            minuto += 60
         ) {
             const top =
                 rango.paddingSuperior
@@ -4592,10 +4606,51 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         }
 
+        const nivel = grupo?.bloques?.[0]?.grado?.nivel;
+        let referencias = grupo?.tipo === 'grado' ? window.preferenciasHorario?.find(p => p.nivel === nivel)?.horas_referencia : [];
+        if (grupo?.tipo === 'profesor') referencias = window.referenciasProfesores?.[grupo.id] || [];
+        if (['grado', 'profesor'].includes(grupo?.tipo) && !referencias?.length) {
+            const intervalos = grupo.bloques.map(b => ({inicio: aMinutos(b.hora_inicio), fin: aMinutos(b.hora_fin)}));
+            const limites = [...new Set(intervalos.flatMap(b => [b.inicio, b.fin]))].sort((a, b) => a - b);
+            referencias = limites.slice(0, -1).flatMap((inicio, indice) => {
+                const fin = limites[indice + 1];
+                return intervalos.some(b => b.inicio <= inicio && b.fin >= fin)
+                    ? [`${aTexto(inicio)} - ${aTexto(fin)}`] : [];
+            });
+        }
+        if (referencias?.length && referencias.every(hora => hora.includes(' - '))) {
+            // Las referencias del grado forman una tabla visual continua;
+            // no participan en las coordenadas ni en la duración de las clases.
+            if (grupo.tipo === 'grado' || window.referenciasProfesores?.[grupo.id]?.length) {
+                const ordenadas = [...referencias].sort((a, b) => aMinutos(a.split(' - ')[0]) - aMinutos(b.split(' - ')[0]));
+                const finVisual = Math.min(rango.hasta, Math.max(...ordenadas.map(hora => aMinutos(hora.split(' - ')[1]))));
+                const altoFila = (finVisual - rango.desde) * TIMELINE.pxPorMinuto / ordenadas.length;
+                if (altoFila > 0) return ordenadas.map((hora, indice) =>
+                    filaReferencia(hora.replace(' - ', '–'), rango.paddingSuperior + indice * altoFila, altoFila)
+                ).join('');
+            }
+            return referencias.map(hora => {
+                const [inicio, fin] = hora.split(' - ').map(aMinutos);
+                return {inicio: Math.max(inicio, rango.desde), fin: Math.min(fin, rango.hasta), hora: hora.replace(' - ', '–')};
+            }).filter(fila => fila.fin > fila.inicio)
+                .sort((a, b) => a.inicio - b.inicio)
+                .map(fila => filaReferencia(fila.hora,
+                    rango.paddingSuperior + (fila.inicio - rango.desde) * TIMELINE.pxPorMinuto,
+                    (fila.fin - fila.inicio) * TIMELINE.pxPorMinuto
+                )).join('');
+        }
+        if (referencias?.length) return referencias.map(hora => {
+            const partes = hora.split(' - ');
+            const inicio = aMinutos(partes[0]);
+            return {hora: partes.join('–'), minuto: partes[1] ? (inicio + aMinutos(partes[1])) / 2 : inicio};
+        }).filter(m => m.minuto >= rango.desde && m.minuto <= rango.hasta)
+            .map(m => `<span class="horario-timeline-axis-label major" style="top:${rango.paddingSuperior+(m.minuto-rango.desde)*TIMELINE.pxPorMinuto}px">${esc(m.hora)}</span>`).join('');
         return etiquetas.join(
             ''
         );
     }
+
+    function horaCortaReferencia(hora) { return aTexto(aMinutos(hora)); }
 
     // =========================================================
     // RENDER DÍA
@@ -4814,9 +4869,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTablaGrupo(
         grupo
     ) {
-        const rango =
-            rangoTimeline();
+        const usaFilas = grupo.tipo === 'grado' || grupo.tipo === 'profesor';
+        const rango = rangoTimeline(usaFilas ? 0 : TIMELINE.paddingSuperior);
 
+        const limites = [];
+        const eje = crearEtiquetasTiempo(rango, grupo, limites);
+        const guias = limites.map(fin =>
+            `transparent ${fin - 1}px, #dce4ee ${fin - 1}px ${fin}px, transparent ${fin}px`
+        ).join(', ');
         const columnas =
             plantillaColumnas(
                 grupo
@@ -4952,7 +5012,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </span>
 
                         ${puedeEditarHorario() && getAgrupaPor() === 'grado' ? `<button type="button" class="horario-export-btn" data-reorganizar aria-pressed="${reorganizando}">${reorganizando ? 'Terminar reorganización' : 'Reorganizar horario'}</button>` : ''}
-                        ${puedeEditarHorario() ? `<button type="button" class="horario-export-btn" data-recuperar-grupo="${esc(grupo.clave)}">Reprogramar clase</button>` : ''}
+                        ${puedeEditarHorario() && grupo.bloques.length ? `<button type="button" class="horario-export-btn" data-recuperar-grupo="${esc(grupo.clave)}">Reprogramar clase</button>` : ''}
                         <button
                             type="button"
                             class="
@@ -4998,10 +5058,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
 
+                ${grupo.tipo === 'aula' ? `<div data-horas-libres-aula="${esc(grupo.id)}"></div>` : ''}
                 <div class="horario-leyenda">
                     <span>Clase</span>
-                    <span class="leyenda-receso">Receso</span>
-                    <span class="leyenda-libre">Espacio libre</span>
+                    ${grupo.tipo === 'grado' ? '<span class="leyenda-receso">Receso</span>' : ''}
                     <span class="leyenda-recuperacion">Recuperación</span>
                 </div>
                 <div class="horario-timeline-scroll" tabindex="0" role="region" aria-label="Cuadrícula semanal">
@@ -5009,6 +5069,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         class="
                             horario-timeline-grid
                         "
+                        ${guias ? `style="--horario-guias:linear-gradient(to bottom, ${guias})"` : ''}
                     >
                         <div
                             class="
@@ -5025,6 +5086,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 "
                             >
                                 Hora
+                                ${usaFilas ? `<button type="button" class="editar-horas-visuales" data-editar-profesor="${grupo.tipo === 'profesor' ? esc(grupo.id) : ''}" data-editar-nombre="${esc(grupo.nombre)}" data-editar-horas-nivel="${esc(grupo.bloques[0]?.grado?.nivel || '')}" data-editar-horas-rangos="${esc(JSON.stringify([...new Set(grupo.bloques.map(b => `${horaCortaReferencia(b.hora_inicio)} - ${horaCortaReferencia(b.hora_fin)}`))].sort()))}">Editar</button>` : ''}
                             </div>
 
                             ${headers}
@@ -5047,9 +5109,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     height:${rango.alto}px;
                                 "
                             >
-                                ${crearEtiquetasTiempo(
-                                    rango
-                                )}
+                                ${eje}
                             </div>
 
                             ${dias}
@@ -5063,6 +5123,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
     // RENDER GENERAL
     // =========================================================
+
+    document.addEventListener('preferencias-horario-actualizadas', () => { window.location.reload(); });
+    document.addEventListener('referencias-horario-cargadas', () => render());
 
     function render() {
         const institucionales =
@@ -5085,8 +5148,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         actualizarTituloVista();
 
+        const aulaSeleccionada = vistaActual === 'aula' && catalogoAulas.find(aula =>
+            String(aula.id) === filtroAula?.value
+        );
+
         if (
-            !filtrados.length
+            !filtrados.length && !aulaSeleccionada
         ) {
             gruposVisibles =
                 [];
@@ -5135,6 +5202,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 filtrados
             );
 
+        if (!gruposVisibles.length && aulaSeleccionada) {
+            const { id } = aulaSeleccionada;
+            gruposVisibles = [{ id, clave: `aula-${id}`, tipo: 'aula', nombre: nombreAula(aulaSeleccionada), bloques: [] }];
+        }
+
         contenedor.innerHTML =
             gruposVisibles
                 .map(
@@ -5143,6 +5215,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 .join(
                     ''
                 );
+
+        contenedor.querySelectorAll('[data-horas-libres-aula]').forEach(panel => {
+            panel.replaceWith(controlHorasLibres(panel.dataset.horasLibresAula, institucionActiva,
+                semanaInput?.value || fechaActualHorario()));
+        });
 
         activarDragDrop();
     }
@@ -5406,14 +5483,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (diaANumero(bloque.dia_semana) === Number(dia) && bloque.hora_inicio === horaInicio) return false;
-        if (!window.confirm(
-            datosClase(bloque).curso + '\nDe: ' + diaATexto(diaANumero(bloque.dia_semana)) + ' ' + bloque.hora_inicio + '–' + bloque.hora_fin
-            + '\nA: ' + diaATexto(dia) + ' ' + horaInicio + '–' + horaFin
-            + '\nAula: ' + datosClase(bloque).aula
-            + '\n\nSe modificará el horario habitual. La asignación conservará sus bloques como programación manual. ¿Guardar cambio?'
-        )) return false;
         guardandoMovimiento = true;
         try {
+            if (!await confirmar(
+                datosClase(bloque).curso + '\nDe: ' + diaATexto(diaANumero(bloque.dia_semana)) + ' ' + bloque.hora_inicio + '–' + bloque.hora_fin
+            + '\nA: ' + diaATexto(dia) + ' ' + horaInicio + '–' + horaFin
+            + '\nAula: ' + datosClase(bloque).aula
+            + '\n\nSe modificará el horario habitual. La asignación conservará sus bloques como programación manual. ¿Guardar cambio?', 'Guardar cambio'
+            )) return false;
             const respuesta = await window.axios.post(API.horarios + '/' + bloque.id + '/mover', {
                 dia_semana: diaCanonico(diaATextoApi(dia)), hora_inicio: horaInicio, hora_fin: horaFin,
                 origen: { dia_semana: diaCanonico(bloque.dia_semana), hora_inicio: bloque.hora_inicio, hora_fin: bloque.hora_fin },
@@ -6090,6 +6167,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (campoGrupo) {
             params[campoGrupo] = grupo.id;
+            params.tipo_consulta = grupo.tipo;
         }
 
         return params;
@@ -6369,7 +6447,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         '0',
 
                     width:
-                        '1200px',
+                        '1680px',
 
                     height:
                         '2200px',
@@ -6858,7 +6936,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     cerrarTodosFiltros();
 
 
+                    catalogoAulas = [];
                     cargarDatos();
+                    if (vistaActual === 'aula') void cargarCatalogoAulas();
                 }
             )
     );
@@ -6895,67 +6975,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     );
 
-                    if (
-                        chkCompleto
-                    ) {
-                        chkCompleto.checked =
-                            vistaActual ===
-                            'aula-completa';
-
-                        chkCompleto.disabled =
-                            vistaActual ===
-                            'aula-completa';
-                    }
-
                     limpiarFiltros();
 
                     render();
+                    if (vistaActual === 'aula') void cargarCatalogoAulas();
                 }
             )
     );
-
-    chkCompleto
-        ?.addEventListener(
-            'change',
-            () => {
-                if (
-                    chkCompleto.checked
-                ) {
-                    vistaActual =
-                        'aula-completa';
-                } else if (
-                    vistaActual ===
-                    'aula-completa'
-                ) {
-                    vistaActual =
-                        'aula';
-                }
-
-                vistaBotones.forEach(
-                    (item) => {
-                        const activo =
-                            item
-                                .dataset
-                                .vista ===
-                            vistaActual;
-
-                        item.style.borderColor =
-                            activo
-                                ? '#1B3A6B'
-                                : '#E2E8F0';
-
-                        item.style.background =
-                            activo
-                                ? 'rgba(27,58,107,.05)'
-                                : '#FFFFFF';
-                    }
-                );
-
-                limpiarFiltros();
-
-                render();
-            }
-        );
 
     // =========================================================
     // FILTROS

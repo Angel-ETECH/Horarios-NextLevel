@@ -72,6 +72,8 @@ class ProfesorCursoSeeder extends Seeder
             }
 
             $relacion['aula_id'] = $aulaId;
+            $relacion['institucion'] = Grado::findOrFail($relacion['grado_id'])->nivel === 'academia'
+                ? 'academia' : 'colegio';
 
             // ✅ USAR updateOrCreate para evitar duplicados
             ProfesorCurso::updateOrCreate(
@@ -87,6 +89,15 @@ class ProfesorCursoSeeder extends Seeder
         }
 
         $this->command->info("✅ {$creadas} relaciones profesor-curso creadas");
+
+        $profesores = \App\Models\Profesor::whereKey(array_unique(array_column($relaciones, 'profesor_id')))->get();
+        foreach ($profesores as $profesor) {
+            $profesor->update([
+                'carga_horaria_actual' => ProfesorCurso::where('profesor_id', $profesor->id)
+                    ->where('activo', true)
+                    ->sum('horas_asignadas'),
+            ]);
+        }
 
         if ($sinAula > 0) {
             $this->command->warn("⚠️  {$sinAula} relaciones sin aula asignada");

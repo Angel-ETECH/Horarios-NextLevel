@@ -1215,7 +1215,7 @@
                 </p>
 
                 <p class="mt-2 text-xs text-slate-400">
-                    Si tiene horarios activos, el backend impedirá la eliminación.
+                    Si el profesor tiene clases activas, retíralas antes de eliminarlo.
                 </p>
 
             </div>

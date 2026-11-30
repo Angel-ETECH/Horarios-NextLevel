@@ -1903,9 +1903,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </h3>
 
                         <p class="mt-2 text-sm leading-6 text-slate-500">
-                            La API de cursos está protegida con Sanctum.
-                            Cuando el backend tenga una sesión autenticada,
-                            aquí aparecerán los cursos reales.
+                            Vuelve a iniciar sesión para consultar los cursos.
                         </p>
 
                     </div>

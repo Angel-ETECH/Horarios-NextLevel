@@ -1327,41 +1327,9 @@
 
 
     @include('horarios.recuperaciones')
+    @include('horarios.preferencias')
 
-    <section class="overflow-hidden border-y border-slate-200 bg-white">
-        <div class="flex items-center justify-between gap-3 px-5 py-4">
-            <h2 class="font-bold text-[#0F2749]">Recesos institucionales</h2>
-            <span class="text-xs font-semibold text-slate-500">Turno ma&ntilde;ana</span>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="border-y border-slate-200 bg-slate-50 text-xs text-slate-500">
-                    <tr>
-                        <th class="px-2 py-3 font-semibold sm:px-5">Nivel</th>
-                        <th class="px-2 py-3 font-semibold sm:px-5">Primer receso</th>
-                        <th class="px-2 py-3 font-semibold sm:px-5">Segundo receso</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach (config('horarios.recesos_fijos') as $institucion => $niveles)
-                        @foreach ($niveles as $nivel => $recesos)
-                            <tr>
-                                <th class="px-2 py-3 font-semibold text-[#0F2749] sm:px-5">{{ ucfirst($nivel) }}</th>
-                                @foreach ($recesos as $receso)
-                                    <td class="whitespace-nowrap px-2 py-3 text-slate-700 sm:px-5">
-                                        {{ $receso['hora_inicio'] }} - {{ $receso['hora_fin'] }}
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @endforeach
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <p class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-            Turno tarde: sin recesos institucionales definidos.
-        </p>
-    </section>
+
 
 
     {{-- =========================================================
@@ -1388,23 +1356,12 @@
             </div>
 
 
-            <label class="inline-flex items-center gap-2 text-sm text-slate-600">
 
-                <input
-                    type="checkbox"
-                    id="chk-semana-completa"
-                    class="h-4 w-4 rounded border-slate-300"
-                    style="accent-color:#1B3A6B;"
-                >
-
-                Mostrar semana completa por horas
-
-            </label>
 
         </div>
 
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
 
             <button
                 type="button"
@@ -1449,83 +1406,6 @@
             <button
                 type="button"
                 class="vista-btn rounded-2xl border-2 border-slate-200 bg-white p-4 text-left"
-                data-vista="aula"
-            >
-
-                <div class="flex items-start gap-3">
-
-                    <div
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
-                        style="
-                            background:rgba(219,8,8,.075);
-                            color:#DB0808;
-                        "
-                    >
-                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M4 21V5h16v16"/>
-                            <path d="M2 21h20"/>
-                            <path d="M8 9h2"/>
-                            <path d="M14 9h2"/>
-                            <path d="M9 21v-4h6v4"/>
-                        </svg>
-                    </div>
-
-                    <div>
-                        <p class="font-semibold text-slate-900">
-                            Por aula
-                        </p>
-
-                        <p class="mt-1 text-xs leading-5 text-slate-500">
-                            Consulta las clases programadas en cada aula.
-                        </p>
-                    </div>
-
-                </div>
-
-            </button>
-
-
-            <button
-                type="button"
-                class="vista-btn rounded-2xl border-2 border-slate-200 bg-white p-4 text-left"
-                data-vista="aula-completa"
-            >
-
-                <div class="flex items-start gap-3">
-
-                    <div
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
-                        style="
-                            background:rgba(27,58,107,.08);
-                            color:#1B3A6B;
-                        "
-                    >
-                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <rect x="3" y="5" width="18" height="16" rx="2.5"/>
-                            <path d="M8 3v4"/>
-                            <path d="M16 3v4"/>
-                            <path d="M3 10h18"/>
-                        </svg>
-                    </div>
-
-                    <div>
-                        <p class="font-semibold text-slate-900">
-                            Aula completa
-                        </p>
-
-                        <p class="mt-1 text-xs leading-5 text-slate-500">
-                            Semana completa con espacios libres.
-                        </p>
-                    </div>
-
-                </div>
-
-            </button>
-
-
-            <button
-                type="button"
-                class="vista-btn rounded-2xl border-2 border-slate-200 bg-white p-4 text-left"
                 data-vista="grado"
             >
 
@@ -1557,6 +1437,45 @@
                 </div>
 
             </button>
+
+            <button
+                type="button"
+                class="vista-btn rounded-2xl border-2 border-slate-200 bg-white p-4 text-left"
+                data-vista="aula"
+            >
+
+                <div class="flex items-start gap-3">
+
+                    <div
+                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+                        style="
+                            background:rgba(219,8,8,.075);
+                            color:#DB0808;
+                        "
+                    >
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M4 21V5h16v16"/>
+                            <path d="M2 21h20"/>
+                            <path d="M8 9h2"/>
+                            <path d="M14 9h2"/>
+                            <path d="M9 21v-4h6v4"/>
+                        </svg>
+                    </div>
+
+                    <div>
+                        <p class="font-semibold text-slate-900">
+                            Por aula
+                        </p>
+
+                        <p class="mt-1 text-xs leading-5 text-slate-500">
+                            Consulta clases y horas libres de cada aula.
+                        </p>
+                    </div>
+
+                </div>
+
+            </button>
+
 
         </div>
 

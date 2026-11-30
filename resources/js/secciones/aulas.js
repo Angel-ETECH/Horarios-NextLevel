@@ -1,3 +1,4 @@
+import { avisar } from '../avisos.js';
 document.addEventListener('DOMContentLoaded', () => {
 
     // =========================================================
@@ -159,13 +160,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function mostrarMensajeError(mensaje) {
-        alert(mensaje);
+        avisar(mensaje, 'error');
     }
 
     function obtenerMensajeError(error) {
 
         if (error?.response?.status === 401) {
-            return 'Autenticación requerida. La API está protegida con Sanctum.';
+            return 'Vuelve a iniciar sesión para consultar las aulas.';
         }
 
         if (error?.response?.status === 403) {
@@ -1343,7 +1344,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-600">
                 ${esc(aula.capacidad)}
-                alumnos
+                plazas
             </td>
 
             <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-600">

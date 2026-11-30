@@ -99,6 +99,27 @@ class RecuperacionHorarioTest extends TestCase
         ], $overrides);
     }
 
+    public function test_room_free_hours_account_for_both_institutions_and_dated_recoveries(): void
+    {
+        $aula = $this->horario->aula;
+        $aula->update(['institucion' => 'ambos']);
+        $otraClase = $this->horario->replicate();
+        $otraClase->fill(['institucion' => 'academia', 'hora_inicio' => '08:30', 'hora_fin' => '09:15'])->save();
+        $martes = CarbonImmutable::parse($this->lunes)->addDay()->toDateString();
+        $this->postJson('/api/recuperaciones', $this->payload([
+            'fecha_recuperacion' => $martes, 'hora_inicio' => '09:30',
+            'disponible_desde' => '09:30', 'disponible_hasta' => '10:20',
+        ]))->assertCreated();
+
+        $ruta = "/api/publico/horario/aula/{$aula->id}/horas-libres?institucion=colegio&semana_inicio={$martes}";
+        $this->getJson($ruta)->assertOk()
+            ->assertJsonPath('data.semana_inicio', $this->lunes)
+            ->assertJsonPath('data.dias.0.franjas.0', ['inicio' => '07:00', 'fin' => '08:30'])
+            ->assertJsonPath('data.dias.0.franjas.1.inicio', '09:15')
+            ->assertJsonPath('data.dias.1.franjas.0', ['inicio' => '07:00', 'fin' => '09:30'])
+            ->assertJsonPath('data.dias.1.franjas.1.inicio', '10:15');
+    }
+
     public function test_recovery_preserves_template_and_minutes_and_only_changes_one_week(): void
     {
         $before = $this->horario->refresh()->getRawOriginal();

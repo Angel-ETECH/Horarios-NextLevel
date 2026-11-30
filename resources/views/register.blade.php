@@ -366,9 +366,7 @@
                             text-slate-200
                         "
                     >
-                        Regístrate con tu usuario y correo para acceder
-                        posteriormente al sistema cuando el backend de
-                        autenticación esté conectado.
+                        Crea tu cuenta con el código de invitación que te entregó la institución.
                     </p>
 
 
@@ -429,7 +427,7 @@
                         </p>
 
                         <p class="mt-0.5 text-[11px] text-slate-300">
-                            Las credenciales serán gestionadas por el backend.
+                            Usa tu correo y tu contraseña para iniciar sesión.
                         </p>
 
                     </div>

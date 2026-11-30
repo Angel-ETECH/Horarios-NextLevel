@@ -46,8 +46,8 @@ class AulaRequest extends FormRequest
         return [
             'nombre.required' => 'El nombre del aula es obligatorio',
             'capacidad.required' => 'La capacidad del aula es obligatoria',
-            'capacidad.min' => 'La capacidad mínima es 1 estudiante',
-            'capacidad.max' => 'La capacidad máxima es 200 estudiantes',
+            'capacidad.min' => 'La capacidad mínima es 1 plaza',
+            'capacidad.max' => 'La capacidad máxima es 200 plazas',
             'tipo.required' => 'El tipo de aula es obligatorio',
             'tipo.in' => 'El tipo de aula no es válido',
             'nivel.required' => 'El nivel educativo es obligatorio',

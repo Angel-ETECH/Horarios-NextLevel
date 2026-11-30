@@ -103,7 +103,8 @@ test('cancelling a valid move never sends a mutation request', async () => {
         validarMovimiento: () => ({ valido: true }), diaANumero: () => 1,
         diaATexto: dia => dia === 1 ? 'Lunes' : 'Miércoles',
         datosClase: () => ({ curso: 'Comunicación', aula: '101' }),
-        window: { confirm: () => false, axios: { post: () => { requests++; } } },
+        confirmar: async () => false, guardandoMovimiento: false,
+        opcionesMovimiento: null, solicitudMovimiento: 0, render() {}, window: { axios: { post: () => { requests++; } } },
     });
     assert.equal(await context.moverClase(1, 3, '07:00'), false);
     assert.equal(requests, 0);
@@ -327,9 +328,9 @@ test('admin consultation follows the current week but preserves explicit base ed
     assert.equal(changes.length, 1);
 });
 
-test('timetable has no editable recess controls or separate client-side recess rules', () => {
+test('timetable uses the shared recess editor without duplicate controls or client-side recess rules', () => {
     const view = readFileSync(new URL('../../views/horarios/index.blade.php', import.meta.url), 'utf8');
-    assert.match(view, /recesos_fijos/);
+    assert.ok(view.includes("@include('horarios.preferencias')"));
     assert.doesNotMatch(view, /id="config-receso-|id="btn-guardar-config-horario"/);
     assert.doesNotMatch(horariosSource, /recesosBaseConfig|guardarConfigHorario|configRecesoInicio/);
 });
@@ -424,7 +425,7 @@ function assignmentFixture(get = async () => availability(4)) {
         asignacionEditandoId: null,
         programacionManual: { validar: () => true, limpiar() {}, cargar() {} },
         asignaciones: [{ id: 1, aula_id: 1, profesor: { estado: 'activo' } }],
-        alert: message => alerts.push(message), confirm: () => true,
+        avisar: message => alerts.push(message), confirmar: async () => true,
         pintarResumenDisponibilidad: (summary, state) => summaries.push({ summary, state }),
         pintarResumenRecesos: (message, state) => recesses.push({ message, state }),
         mostrarEstado: (...args) => statuses.push(args), cargarAsignaciones: async () => {},
@@ -516,6 +517,7 @@ test('classroom choices respect institution and preserve rooms shared across lev
             { id: 4, nombre: 'Aula 103', institucion: 'ambos', activo: false },
         ],
         document: { createElement: () => ({}) }, actualizarCustomSelect() {}, nombreAula: aula => aula.nombre,
+        obtenerGradoSeleccionado: () => ({ numero_estudiantes: 0 }),
     });
     context.cargarSelectAulas();
     assert.deepEqual(aulaSelect.options.map(option => option.value), [1, 2]);
@@ -661,7 +663,7 @@ test('group exports preserve all visible filters', () => {
     const expected = { institucion: 'colegio', profesor_id: '1', aula_id: '2', grado_id: '3', curso_id: '4' };
     for (const [tipo, field] of [['profesor', 'profesor_id'], ['aula', 'aula_id'], ['grado', 'grado_id']]) {
         assert.deepEqual(JSON.parse(JSON.stringify(context.obtenerFiltrosExportacion({ tipo, id: 9 }))),
-            { ...expected, [field]: 9 });
+            { ...expected, [field]: 9, tipo_consulta: tipo });
     }
     context.filtroCurso.value = 'todos';
     assert.equal(context.obtenerFiltrosExportacion().curso_id, undefined);
@@ -773,7 +775,7 @@ test('editing retains unavailable references and leaves a missing aula unselecte
         observacionesInput: {}, guardarTexto: {}, asignacionEditandoId: null,
         programacionManual: { cargar() {} },
         document: { createElement: () => ({ dataset: {} }) },
-        window: { scrollTo() {} }, alert() {}, actualizarCustomSelect() {},
+        window: { scrollTo() {} }, avisar() {}, actualizarCustomSelect() {},
         actualizarContadorObservaciones() {}, actualizarTodosCustomSelect() {},
         actualizarResumenDisponibilidad() {}, actualizarResumenRecesos() {}, ocultarEstado() {},
     });

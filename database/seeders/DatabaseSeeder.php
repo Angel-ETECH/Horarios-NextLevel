@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
             GradoSeeder::class,
             CursoSeeder::class,
             AulaSeeder::class,
-            AlumnoSeeder::class,
             DisponibilidadSeeder::class,
             ProfesorCursoSeeder::class,
             ConfiguracionHorarioSeeder::class,

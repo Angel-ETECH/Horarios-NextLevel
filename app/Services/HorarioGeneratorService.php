@@ -93,7 +93,7 @@ class HorarioGeneratorService
 
             return [
                 'success' => true,
-                'estadisticas' => $this->estadisticas,
+                'estadisticas' => $this->obtenerEstadisticas(),
                 'conflictos' => $this->conflictos,
                 'asignaciones_incompletas' => $this->asignacionesIncompletas,
                 'horarios_creados' => $horariosCreados,
@@ -743,8 +743,8 @@ class HorarioGeneratorService
             'total_conflictos' => $this->estadisticas['total_conflictos'] ?? 0,
             'asignaciones_incompletas' => $this->estadisticas['asignaciones_incompletas'] ?? 0,
             'tasa_exito' => $this->estadisticas['total_asignaciones'] > 0
-                ? round((($this->estadisticas['horarios_creados'] ?? 0) /
-                    max(1, $this->estadisticas['total_asignaciones'])) * 100, 2)
+                ? round((1 - ($this->estadisticas['asignaciones_incompletas'] ?? 0) /
+                    $this->estadisticas['total_asignaciones']) * 100, 2)
                 : 0,
         ];
     }

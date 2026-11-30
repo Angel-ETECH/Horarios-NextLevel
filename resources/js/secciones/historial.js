@@ -655,9 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </h3>
 
                             <p class="mt-2 text-sm leading-6 text-slate-500">
-                                El backend protege el historial con Sanctum.
-                                Cuando la autenticación del backend esté disponible,
-                                esta pantalla comenzará a consumir los registros reales.
+                                Vuelve a iniciar sesión para consultar el historial.
                             </p>
 
                         </div>

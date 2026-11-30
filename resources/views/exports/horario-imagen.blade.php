@@ -126,9 +126,10 @@
         }
 
         .meta-card {
-            display: grid;
-            grid-template-columns: 1.55fr 1fr 1.15fr 1.35fr 1fr;
-            gap: 0;
+            display: table;
+            table-layout: fixed;
+            width: 100%;
+            border-spacing: 0;
             margin-bottom: 14px;
             border: 1px solid #dbe5f1;
             border-radius: 14px;
@@ -136,14 +137,33 @@
         }
 
         .meta-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
+            display: table-cell;
+            vertical-align: middle;
             min-width: 0;
             min-height: 74px;
             padding: 16px 20px;
             border-right: 1px solid #cbd8e8;
         }
+        .meta-item:nth-child(1) { width: 26%; }
+        .meta-item:nth-child(2) { width: 16%; }
+        .meta-item:nth-child(3) { width: 19%; }
+        .meta-item:nth-child(4) { width: 23%; }
+        .meta-item:nth-child(5) { width: 16%; }
+        .meta-item > .meta-icon {
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 12px;
+            padding: 8px;
+        }
+        .meta-item > div:last-child {
+            display: inline-block;
+            vertical-align: middle;
+            width: calc(100% - 58px);
+        }
+        .meta-label { white-space: nowrap; }
+        .meta-item:nth-child(4) .meta-value,
+        .meta-item:nth-child(5) .meta-value,
+        .total-pill { white-space: nowrap; }
 
         .meta-item:last-child {
             border-right: none;
@@ -185,6 +205,9 @@
         .schedule th:first-child {
             width: 172px;
         }
+        .schedule-grade th:first-child { width: auto; }
+        .meta-label { display: block; line-height: 24px; margin-bottom: 5px; }
+        .meta-value { display: block; line-height: 25px; margin-top: 0; }
 
         .schedule th {
             vertical-align: middle;
@@ -356,6 +379,15 @@
             font-weight: 900;
             box-shadow: none;
         }
+        .profesor-schedule th:first-child { width: 88px; }
+        .profesor-schedule td { padding: 0; height: auto; vertical-align: top; }
+        .profesor-axis, .profesor-day { position: relative; }
+        .hour-reference { position: absolute; left: 0; right: 0; display: block; font-weight: 700; font-size: 24px; line-height: 28px; }
+        .profesor-hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid #dbe5f1; }
+        .profesor-class { position: absolute; left: 6px; right: 6px; }
+        .profesor-class .class-card { height: auto; padding: 8px 10px; }
+        .profesor-class .course { font-size: 17px; }
+        .profesor-class .grade { font-size: 15px; line-height: 21px; }
     </style>
 </head>
 <body>
@@ -387,8 +419,8 @@
     };
     $nombreProfesor = $primerHorario?->profesor?->nombre_completo ?? 'No especificado';
     $codigoProfesor = $primerHorario?->profesor?->codigo ?? 'N/A';
-    $esProfesor = !empty($filtros['profesor_id']);
-    $tipoConsulta = $esProfesor ? 'profesor' : (!empty($filtros['aula_id']) ? 'aula' : (!empty($filtros['grado_id']) ? 'grado' : (!empty($filtros['curso_id']) ? 'curso' : null)));
+    $tipoConsulta = \App\Services\ExportService::tipoConsulta($filtros);
+    $esProfesor = $tipoConsulta === 'profesor';
     $registroConsulta = $tipoConsulta ? $primerHorario?->{$tipoConsulta} : null;
     $etiquetaConsulta = $tipoConsulta ? ucfirst($tipoConsulta) : 'Consulta';
     $nombreConsulta = $registroConsulta?->nombre_completo ?? $registroConsulta?->nombre ?? 'Horario general';
@@ -439,6 +471,9 @@
         $celdas[$bloqueKey][$diaKey][] = $horario;
     }
 
+    foreach (app(\App\Services\PreferenciasHorarioService::class)->recesosParaExportacion($filtros) as $receso) {
+        $bloques[] = ['inicio' => $receso['hora_inicio'], 'fin' => $receso['hora_fin'], 'receso' => $receso['nombre']];
+    }
     uasort($bloques, fn ($a, $b) => strcmp($a['inicio'], $b['inicio']) ?: strcmp($a['fin'], $b['fin']));
 
     $logoPath = public_path('images/logo-next-level.png');
@@ -558,10 +593,42 @@
         </div>
     </div>
 
-    <table class="schedule">
+    @if($esProfesor && $horariosOrdenados->isNotEmpty())
+        @php
+            $minutosImagen = fn ($hora) => (int) substr($formatearHora($hora), 0, 2) * 60 + (int) substr($formatearHora($hora), 3, 2);
+            $inicioEje = 7 * 60;
+            $finEje = max($inicioEje + 60, $horariosOrdenados->max(fn ($h) => $minutosImagen($h->hora_fin)));
+            $menorDuracion = max(1, $horariosOrdenados->min(fn ($h) => $minutosImagen($h->hora_fin) - $minutosImagen($h->hora_inicio)));
+            $pixelesPorMinuto = max(3, 160 / $menorDuracion);
+            $altoEje = ($finEje - $inicioEje) * $pixelesPorMinuto + 12;
+        @endphp
+        <table class="schedule profesor-schedule">
+            <thead><tr><th>Hora</th>@foreach($dias as $nombreDia)<th>{{ $nombreDia }}</th>@endforeach</tr></thead>
+            <tbody><tr>
+                <td class="time-cell"><div class="profesor-axis" style="height:{{ $altoEje }}px">
+                    @for($minuto = $inicioEje; $minuto < $finEje; $minuto += 60)
+                        <span class="hour-reference" style="top:{{ ($minuto - $inicioEje + min(60, $finEje - $minuto) / 2) * $pixelesPorMinuto - 14 + 6 }}px">{{ intdiv($minuto, 60) }}</span>
+                    @endfor
+                </div></td>
+                @foreach($dias as $diaKey => $nombreDia)
+                    <td><div class="profesor-day" style="height:{{ $altoEje }}px">
+                        @for($minuto = $inicioEje + 60; $minuto < $finEje; $minuto += 60)
+                            <div class="profesor-hour-line" style="top:{{ ($minuto - $inicioEje) * $pixelesPorMinuto + 6 }}px"></div>
+                        @endfor
+                        @foreach($horariosOrdenados->filter(fn ($h) => $normalizarDia($h->dia_semana) === $diaKey) as $item)
+                            <div class="profesor-class" style="top:{{ ($minutosImagen($item->hora_inicio) - $inicioEje) * $pixelesPorMinuto + 6 }}px">
+                                @include('exports.partials.clase-imagen')
+                            </div>
+                        @endforeach
+                    </div></td>
+                @endforeach
+            </tr></tbody>
+        </table>
+    @else
+    <table class="schedule {{ $tipoConsulta === 'grado' ? 'schedule-grade' : '' }}">
         <thead>
             <tr>
-                <th>Hora</th>
+                @if($tipoConsulta !== 'grado')<th>Hora</th>@endif
                 @foreach($dias as $nombreDia)
                     <th>{{ $nombreDia }}</th>
                 @endforeach
@@ -569,38 +636,16 @@
         </thead>
         <tbody>
             @forelse($bloques as $bloqueKey => $bloque)
+                @if(isset($bloque['receso']))
+                    @include('exports.partials.recesos', ['columnas' => 7])
+                    @continue
+                @endif
                 <tr>
-                    <td class="time-cell">{{ $bloque['inicio'] }} - {{ $bloque['fin'] }}</td>
+                    @if($tipoConsulta !== 'grado')<td class="time-cell">{{ $bloque['inicio'] }} - {{ $bloque['fin'] }}</td>@endif
                     @foreach($dias as $diaKey => $nombreDia)
                         <td>
                             @forelse(($celdas[$bloqueKey][$diaKey] ?? []) as $item)
-                                @php
-                                    $aulaNombre = trim((string) ($item->aula->nombre ?? ''));
-                                    $aulaTexto = $aulaNombre !== ''
-                                        ? preg_replace('/^\s*aula\s+/i', '', $aulaNombre)
-                                        : 'No asignada';
-                                    $nivelTexto = strtolower((string) ($item->grado->nombre_completo ?? $item->curso->nombre ?? ''));
-                                    $institucionTexto = strtolower((string) ($item->institucion ?? $item->institucion_nombre ?? ''));
-                                    $nivelCodigo = str_contains($nivelTexto, 'secundaria')
-                                        ? 'SEC'
-                                        : (str_contains($nivelTexto, 'academia') || $institucionTexto === 'academia' ? 'ACA' : 'PRI');
-                                    $nivelClase = strtolower($nivelCodigo);
-                                    $tone = $nivelCodigo === 'PRI' ? 0 : 3;
-                                @endphp
-                                <div class="class-card tone-{{ $tone }}">
-                                    <span class="class-head">
-                                        <span class="course">{{ $item->tipo === 'recuperacion' ? 'Recuperacion: ' : '' }}{{ $item->curso->nombre ?? 'Curso no especificado' }}</span>
-                                        <span class="level-badge level-{{ $nivelClase }}">{{ $nivelCodigo }}</span>
-                                    </span>
-                                    <span class="grade">{{ $item->grado->nombre_completo ?? 'Grado no especificado' }}</span>
-                                    @unless($esProfesor)
-                                        <span class="grade">{{ $item->profesor->nombre_completo ?? 'Profesor no especificado' }}</span>
-                                    @endunless
-                                    <span class="room">
-                                        <span class="room-label">Aula</span>
-                                        <span class="room-value">{{ $aulaTexto }}</span>
-                                    </span>
-                                </div>
+                                @include('exports.partials.clase-imagen')
                             @empty
                                 <div class="empty-slot">—</div>
                             @endforelse
@@ -609,11 +654,14 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="empty-slot">No existen horarios disponibles para exportar.</td>
+                    <td colspan="{{ $tipoConsulta === 'grado' ? 7 : 8 }}" class="empty-slot">No existen horarios disponibles para exportar.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    @endif
+
 
     <div class="footer">
         <div class="footer-left">

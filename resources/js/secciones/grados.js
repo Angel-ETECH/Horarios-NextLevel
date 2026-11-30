@@ -62,11 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const seccionInput =
         document.getElementById('grado-seccion');
 
-    const capacidadInput =
-        document.getElementById('grado-capacidad');
-
-    const estudiantesInput =
-        document.getElementById('grado-estudiantes');
+    const plazasInput = document.getElementById('grado-plazas');
 
     const anioInput =
         document.getElementById('grado-anio');
@@ -114,13 +110,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const gradosActivos =
         document.getElementById('grados-activos');
-
-    const totalEstudiantes =
-        document.getElementById('total-estudiantes-grados');
-
-    const capacidadTotal =
-        document.getElementById('capacidad-total-grados');
-
 
     // =========================================================
     // RESULTADOS / PAGINACIÓN
@@ -443,12 +432,6 @@ document.addEventListener('DOMContentLoaded', () => {
         codigoInput.readOnly = true;
         codigoInput.classList.add('bg-slate-100', 'cursor-not-allowed', 'text-slate-500');
 
-        capacidadInput.value =
-            '30';
-
-        estudiantesInput.value =
-            '0';
-
         estadoInput.value =
             '1';
 
@@ -516,11 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         seccionInput.value =
             grado.seccion ?? '';
 
-        capacidadInput.value =
-            grado.capacidad_maxima ?? 30;
-
-        estudiantesInput.value =
-            grado.numero_estudiantes ?? 0;
+        plazasInput.value = grado.numero_estudiantes || '';
 
         anioInput.value =
             grado.año_academico ?? '';
@@ -695,7 +674,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (status === 401) {
 
             mostrarMensaje(
-                'Autenticación requerida. La API está protegida con Sanctum.',
+                'Vuelve a iniciar sesión para consultar los grados.',
                 'error'
             );
 
@@ -775,19 +754,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
 
-            if (totalEstudiantes) {
-
-                totalEstudiantes.textContent =
-                    data.total_estudiantes ?? 0;
-            }
-
-
-            if (capacidadTotal) {
-
-                capacidadTotal.textContent =
-                    data.capacidad_total ?? 0;
-            }
-
         } catch (error) {
 
             console.error(
@@ -820,24 +786,6 @@ document.addEventListener('DOMContentLoaded', () => {
             normalizarActivo(
                 grado.activo
             );
-
-
-        const porcentaje =
-            grado.capacidad_maxima
-                ? Math.min(
-                    100,
-                    Math.round(
-                        (
-                            Number(
-                                grado.numero_estudiantes || 0
-                            ) /
-                            Number(
-                                grado.capacidad_maxima || 1
-                            )
-                        ) * 100
-                    )
-                )
-                : 0;
 
 
         const estadoHtml =
@@ -920,40 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             <td class="px-6 py-4">
 
-                <div class="min-w-[120px]">
-
-                    <div class="flex items-center justify-between gap-2">
-
-                        <span class="text-sm font-semibold text-slate-700">
-                            ${escaparHTML(
-                                grado.numero_estudiantes ?? 0
-                            )}
-                            /
-                            ${escaparHTML(
-                                grado.capacidad_maxima ?? 0
-                            )}
-                        </span>
-
-                        <span class="text-[10px] font-semibold text-slate-400">
-                            ${porcentaje}%
-                        </span>
-
-                    </div>
-
-
-                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-
-                        <div
-                            class="h-full rounded-full"
-                            style="
-                                width:${porcentaje}%;
-                                background:#1B3A6B;
-                            "
-                        ></div>
-
-                    </div>
-
-                </div>
+                ${grado.numero_estudiantes > 0 ? escaparHTML(grado.numero_estudiantes) : 'Sin indicar'}
 
             </td>
 
@@ -1402,17 +1317,6 @@ document.addEventListener('DOMContentLoaded', () => {
         limpiarErroresFormulario();
 
 
-        const capacidad =
-            Number(
-                capacidadInput.value
-            );
-
-        const estudiantes =
-            Number(
-                estudiantesInput.value
-            );
-
-
         if (
             !nivelInput.value ||
             !gradoInput.value.trim() ||
@@ -1424,51 +1328,6 @@ document.addEventListener('DOMContentLoaded', () => {
             mostrarErroresFormulario({
                 general: [
                     'Completa todos los campos obligatorios.'
-                ]
-            });
-
-            return false;
-        }
-
-
-        if (
-            capacidad < 1 ||
-            capacidad > 30
-        ) {
-
-            mostrarErroresFormulario({
-                capacidad: [
-                    'La capacidad máxima debe estar entre 1 y 30.'
-                ]
-            });
-
-            return false;
-        }
-
-
-        if (
-            estudiantes < 0 ||
-            estudiantes > 30
-        ) {
-
-            mostrarErroresFormulario({
-                estudiantes: [
-                    'El número de estudiantes debe estar entre 0 y 30.'
-                ]
-            });
-
-            return false;
-        }
-
-
-        if (
-            estudiantes >
-            capacidad
-        ) {
-
-            mostrarErroresFormulario({
-                estudiantes: [
-                    'El número de estudiantes no puede exceder la capacidad máxima.'
                 ]
             });
 
@@ -1511,15 +1370,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     seccionInput.value
                         .trim(),
 
-                capacidad_maxima:
-                    Number(
-                        capacidadInput.value
-                    ),
-
-                numero_estudiantes:
-                    Number(
-                        estudiantesInput.value
-                    ),
+                numero_estudiantes: Number(plazasInput.value || 0),
 
                 año_academico:
                     Number(

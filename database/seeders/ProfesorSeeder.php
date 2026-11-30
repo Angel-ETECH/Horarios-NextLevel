@@ -13,6 +13,7 @@ class ProfesorSeeder extends Seeder
         $profesores = [
             [
                 'codigo' => 'PROF-001',
+                'institucion' => 'ambos',
                 'nombre' => 'Carlos',
                 'apellido_paterno' => 'García',
                 'apellido_materno' => 'Pérez',
@@ -29,6 +30,7 @@ class ProfesorSeeder extends Seeder
             ],
             [
                 'codigo' => 'PROF-002',
+                'institucion' => 'ambos',
                 'nombre' => 'María',
                 'apellido_paterno' => 'Rodríguez',
                 'apellido_materno' => 'López',
@@ -45,6 +47,7 @@ class ProfesorSeeder extends Seeder
             ],
             [
                 'codigo' => 'PROF-003',
+                'institucion' => 'ambos',
                 'nombre' => 'Juan',
                 'apellido_paterno' => 'Martínez',
                 'apellido_materno' => 'Sánchez',
@@ -61,6 +64,7 @@ class ProfesorSeeder extends Seeder
             ],
             [
                 'codigo' => 'PROF-004',
+                'institucion' => 'ambos',
                 'nombre' => 'Ana',
                 'apellido_paterno' => 'Torres',
                 'apellido_materno' => 'Flores',
@@ -77,6 +81,7 @@ class ProfesorSeeder extends Seeder
             ],
             [
                 'codigo' => 'PROF-005',
+                'institucion' => 'ambos',
                 'nombre' => 'Luis',
                 'apellido_paterno' => 'Ramírez',
                 'apellido_materno' => 'Gómez',
