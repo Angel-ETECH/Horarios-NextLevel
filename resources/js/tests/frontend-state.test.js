@@ -110,12 +110,12 @@ test('cancelling a valid move never sends a mutation request', async () => {
     assert.equal(requests, 0);
 });
 
-function gridAvailabilityFixture(recesos) {
+function gridAvailabilityFixture(recesos, reservasOtraInstitucion = []) {
     return loadFunctions(disponibilidadSource, [
         'minutosHora', 'aTextoHora', 'rangosSeCruzan', 'rangosDisponiblesGrid',
-        'bloquesGridAFranjas', 'disponibilidadAEstadoVisual',
+        'bloquesGridAFranjas', 'disponibilidadAEstadoVisual', 'reservasDelDia', 'rangosSeleccionablesGrid',
     ], {
-        recesosInstitucion: recesos, DURACION_BLOQUE_GRID_MIN: 60,
+        recesosInstitucion: recesos, reservasOtraInstitucion, DURACION_BLOQUE_GRID_MIN: 60,
         nombreDiaANumero: () => 1, horaCorta: value => value.substring(0, 5),
         disponibilidades: {}, personalizados: {}, disponibilidadesSimuladas: new Set(),
         generarIdTemporal: () => 'custom',
@@ -132,6 +132,22 @@ test('institutional reservations reject partial overlap but allow adjacent times
     assert.equal(c.reservaQueCruza(1, '09:00', '10:00'), undefined);
     assert.equal(c.reservaQueCruza(2, '08:00', '09:00'), undefined);
     assert.match(c.mensajeReserva(c.reservaQueCruza(1, '08:00', '09:00')), /Reservado para Academia/);
+});
+
+test('partial room reservations keep selectable fragments stable when saved and reloaded', () => {
+    const c = gridAvailabilityFixture([], [
+        { dia: 1, hora_inicio: '08:40', hora_fin: '09:20' },
+        { dia: 1, hora_inicio: '10:00', hora_fin: '10:40' },
+    ]);
+    const rangos = c.bloquesGridAFranjas(['1-08:00', '1-09:00', '1-10:00']);
+    assert.deepEqual(JSON.parse(JSON.stringify(rangos)), [
+        { dia_semana: 1, hora_inicio: '08:00', hora_fin: '08:40' },
+        { dia_semana: 1, hora_inicio: '09:20', hora_fin: '10:00' },
+    ]);
+    c.disponibilidadAEstadoVisual(rangos, 'prueba');
+    assert.deepEqual(Array.from(c.disponibilidades.prueba), ['1-08:00', '1-09:00']);
+    c.disponibilidadAEstadoVisual([{ dia_semana: 1, hora_inicio: '10:50', hora_fin: '12:00' }], 'prueba');
+    assert.equal(c.personalizados.prueba[0].horaInicio, '10:50');
 });
 
 test('availability form sends canonical weekday names for every grid day', () => {

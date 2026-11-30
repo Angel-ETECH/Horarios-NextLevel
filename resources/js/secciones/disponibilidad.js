@@ -310,9 +310,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    function rangosDisponiblesGrid(inicio, fin) {
+    function rangosDisponiblesGrid(inicio, fin, bloqueos = recesosInstitucion) {
         let rangos = [{ hora_inicio: inicio, hora_fin: fin }];
-        for (const receso of recesosInstitucion) {
+        for (const receso of bloqueos) {
             rangos = rangos.flatMap(rango => {
                 if (!rangosSeCruzan(rango.hora_inicio, rango.hora_fin, receso.hora_inicio, receso.hora_fin)) {
                     return [rango];
@@ -328,6 +328,18 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
         return rangos;
+    }
+
+    function reservasDelDia(dia) {
+        return reservasOtraInstitucion.filter(reserva => Number(reserva.dia) === Number(dia));
+    }
+
+    function rangosSeleccionablesGrid(dia, inicio, fin) {
+        const reservas = reservasDelDia(dia);
+        const rangos = rangosDisponiblesGrid(inicio, fin, [...recesosInstitucion, ...reservas]);
+        return reservas.some(r => rangosSeCruzan(inicio, fin, r.hora_inicio, r.hora_fin))
+            ? rangos.filter(r => minutosHora(r.hora_fin) - minutosHora(r.hora_inicio) >= 30)
+            : rangos;
     }
 
     function generarIdTemporal() {
@@ -1701,7 +1713,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ) {
         if (
             seleccionado &&
-            (slot.classList.contains('receso-slot') || slot.classList.contains('reservado-slot'))
+            (slot.disabled || slot.classList.contains('receso-slot') || slot.classList.contains('reservado-slot'))
         ) {
             return;
         }
@@ -1864,21 +1876,47 @@ document.addEventListener('DOMContentLoaded', () => {
                     );
                 }
 
-                const reserva = disponibles.map(rango => reservaQueCruza(slot.dataset.dia,
-                    rango.hora_inicio, rango.hora_fin)).find(Boolean);
-                slot.classList.toggle('reservado-slot', Boolean(reserva));
-                slot.disabled = Boolean(reserva);
+                const dia = slot.dataset.dia;
+                const reservas = reservasDelDia(dia)
+                    .filter(r => rangosSeCruzan(inicio, fin, r.hora_inicio, r.hora_fin));
+                const seleccionables = rangosSeleccionablesGrid(dia, inicio, fin);
+                const reservado = reservas.length > 0 && seleccionables.length === 0;
+                slot.classList.toggle('reservado-slot', reservado);
+                slot.disabled = reservado;
                 slot.querySelector('[data-reserva-texto]')?.remove();
-                slot.setAttribute('aria-label', inicio);
-                if (reserva) {
-                    const mensaje = mensajeReserva(reserva);
-                    slot.title = mensaje;
-                    slot.setAttribute('aria-label', `${inicio}. ${mensaje}`);
+                slot.querySelector('[data-disponibilidad-parcial]')?.remove();
+                const etiquetas = reservas.map(r => mensajeReserva({
+                    ...r,
+                    hora_inicio: r.hora_inicio > inicio ? r.hora_inicio : inicio,
+                    hora_fin: r.hora_fin < fin ? r.hora_fin : fin,
+                }));
+                if (reservas.length && seleccionables.length) {
+                    etiquetas.push('Puedes marcar: ' + seleccionables.map(r => `${r.hora_inicio}–${r.hora_fin}`).join(', '));
+                }
+                if (etiquetas.length) {
                     const texto = document.createElement('span');
                     texto.dataset.reservaTexto = '';
-                    texto.textContent = mensaje;
+                    texto.textContent = etiquetas.join(' · ');
                     slot.appendChild(texto);
                 }
+                const parciales = personalizadosActuales().filter(r =>
+                    Number(r.dia) === Number(dia) && rangosSeCruzan(inicio, fin, r.horaInicio, r.horaFin));
+                const yaRegistrado = parciales.length > 0 && seleccionables.some(rango => parciales.some(parcial =>
+                    rangosSeCruzan(rango.hora_inicio, rango.hora_fin, parcial.horaInicio, parcial.horaFin)));
+                slot.disabled ||= yaRegistrado;
+                slot.classList.toggle('disponibilidad-parcial', parciales.length > 0);
+                if (parciales.length) {
+                    const parcial = document.createElement('span');
+                    parcial.dataset.disponibilidadParcial = '';
+                    parcial.textContent = 'Disponible: ' + parciales.map(r =>
+                        `${r.horaInicio > inicio ? r.horaInicio : inicio}–${r.horaFin < fin ? r.horaFin : fin}`
+                    ).join(', ');
+                    etiquetas.push(parcial.textContent);
+                    if (yaRegistrado) etiquetas.push('Edita esta franja en Horarios personalizados.');
+                    slot.appendChild(parcial);
+                }
+                slot.setAttribute('aria-label', [inicio, ...etiquetas].join('. '));
+                if (etiquetas.length) slot.title = etiquetas.join(' · ');
             }
         );
     }
@@ -2036,11 +2074,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const candidatos = [];
                 for (let cursor = Math.floor(inicioMin / DURACION_BLOQUE_GRID_MIN) * DURACION_BLOQUE_GRID_MIN;
                     cursor < finMin; cursor += DURACION_BLOQUE_GRID_MIN) {
-                    candidatos.push(rangosDisponiblesGrid(aTextoHora(cursor), aTextoHora(cursor + DURACION_BLOQUE_GRID_MIN)));
+                    candidatos.push(rangosSeleccionablesGrid(dia, aTextoHora(cursor), aTextoHora(cursor + DURACION_BLOQUE_GRID_MIN)));
                 }
-                const alineado = duracion > 0 && candidatos.length > 0
-                    && candidatos.every(rangos => rangos.length > 0 && rangos.every(rango =>
-                        minutosHora(rango.hora_inicio) >= inicioMin && minutosHora(rango.hora_fin) <= finMin));
+                const piezas = candidatos.flat();
+                const alineado = duracion > 0 && candidatos.every(rangos => rangos.length > 0)
+                    && piezas[0]?.hora_inicio === horaInicio
+                    && piezas.at(-1)?.hora_fin === horaFin
+                    && piezas.every((rango, indice) => indice === 0 || piezas[indice - 1].hora_fin === rango.hora_inicio);
 
 
                 if (alineado) {
@@ -2702,222 +2742,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // GRID A FRANJAS
     // =========================================================
 
-    function bloquesGridAFranjas(
-        identificadores
-    ) {
-
-        const porDia =
-            {};
-
-
-        identificadores.forEach(
-            identificador => {
-
-                const separador =
-                    identificador.indexOf(
-                        '-'
-                    );
-
-
-                const dia =
-                    identificador.substring(
-                        0,
-                        separador
-                    );
-
-
-                const hora =
-                    identificador.substring(
-                        separador + 1
-                    );
-
-
-                if (
-                    !porDia[dia]
-                ) {
-
-                    porDia[dia] =
-                        [];
-                }
-
-
-                porDia[dia].push(
-                    hora
-                );
+    function bloquesGridAFranjas(identificadores) {
+        const franjas = [...new Set(identificadores)].sort().flatMap(identificador => {
+            const [dia, inicio] = identificador.split('-');
+            const fin = aTextoHora(minutosHora(inicio) + DURACION_BLOQUE_GRID_MIN);
+            return rangosSeleccionablesGrid(dia, inicio, fin)
+                .map(rango => ({ dia_semana: Number(dia), ...rango }));
+        });
+        const unidas = [];
+        for (const franja of franjas) {
+            const anterior = unidas.at(-1);
+            if (anterior?.dia_semana === franja.dia_semana && anterior.hora_fin === franja.hora_inicio) {
+                anterior.hora_fin = franja.hora_fin;
+            } else {
+                unidas.push(franja);
             }
-        );
-
-
-        const franjas =
-            [];
-
-
-        Object.keys(
-            porDia
-        )
-            .forEach(
-                dia => {
-
-                    const horas =
-                        Array.from(
-                            new Set(
-                                porDia[dia]
-                            )
-                        )
-                            .sort();
-
-
-                    let inicio =
-                        null;
-
-
-                    let anterior =
-                        null;
-
-
-                    horas.forEach(
-                        hora => {
-
-                            if (
-                                inicio ===
-                                null
-                            ) {
-
-                                inicio =
-                                    hora;
-
-                                anterior =
-                                    hora;
-
-                                return;
-                            }
-
-
-                            const esperado =
-                                minutosHora(
-                                    anterior
-                                ) +
-                                DURACION_BLOQUE_GRID_MIN;
-
-
-                            const esperadoTexto =
-                                `${String(
-                                    Math.floor(
-                                        esperado /
-                                        60
-                                    )
-                                ).padStart(
-                                    2,
-                                    '0'
-                                )}:${String(
-                                    esperado %
-                                    60
-                                ).padStart(
-                                    2,
-                                    '0'
-                                )}`;
-
-
-                            if (
-                                hora !==
-                                esperadoTexto
-                            ) {
-
-                                const fin =
-                                    minutosHora(
-                                        anterior
-                                    ) +
-                                    DURACION_BLOQUE_GRID_MIN;
-
-
-                                franjas.push({
-
-                                    dia_semana:
-                                        Number(
-                                            dia
-                                        ),
-
-                                    hora_inicio:
-                                        inicio,
-
-                                    hora_fin:
-                                        `${String(
-                                            Math.floor(
-                                                fin /
-                                                60
-                                            )
-                                        ).padStart(
-                                            2,
-                                            '0'
-                                        )}:${String(
-                                            fin %
-                                            60
-                                        ).padStart(
-                                            2,
-                                            '0'
-                                        )}`
-                                });
-
-
-                                inicio =
-                                    hora;
-                            }
-
-
-                            anterior =
-                                hora;
-                        }
-                    );
-
-
-                    if (
-                        inicio !==
-                            null &&
-                        anterior !==
-                            null
-                    ) {
-
-                        const fin =
-                            minutosHora(
-                                anterior
-                            ) +
-                            DURACION_BLOQUE_GRID_MIN;
-
-
-                        franjas.push({
-
-                            dia_semana:
-                                Number(
-                                    dia
-                                ),
-
-                            hora_inicio:
-                                inicio,
-
-                            hora_fin:
-                                `${String(
-                                    Math.floor(
-                                        fin /
-                                        60
-                                    )
-                                ).padStart(
-                                    2,
-                                    '0'
-                                )}:${String(
-                                    fin %
-                                    60
-                                ).padStart(
-                                    2,
-                                    '0'
-                                )}`
-                        });
-                    }
-                }
-            );
-
-
-        return franjas.flatMap(franja => rangosDisponiblesGrid(franja.hora_inicio, franja.hora_fin)
-            .map(rango => ({ dia_semana: franja.dia_semana, ...rango })));
+        }
+        return unidas;
     }
 
 
@@ -3033,6 +2874,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
 
+        aplicarRecesosAlGrid();
         actualizarResumen();
     }
 
@@ -3165,6 +3007,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     [];
             }
 
+
+            const cruzaSeleccion = bloquesGridAFranjas(obtenerSeleccionados()).some(franja =>
+                franja.dia_semana === dia && rangosSeCruzan(horaInicio, horaFin, franja.hora_inicio, franja.hora_fin));
+            if (cruzaSeleccion) {
+                avisar('La franja cruza un bloque ya marcado. Desmarca ese bloque antes de añadirla.');
+                return;
+            }
 
             const traslapePersonalizado =
                 personalizados[
