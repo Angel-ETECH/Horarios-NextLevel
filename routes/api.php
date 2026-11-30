@@ -53,6 +53,8 @@ Route::prefix('auth')->group(function () {
 // ============================================
 
 Route::prefix('publico')->group(function () {
+    Route::get('/referencias-horario', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'index']);
+    Route::get('/horario/grado/{id}/imagen', [PublicController::class, 'imagenGrado']);
     Route::get('/instituciones', [
         PublicController::class,
         'instituciones'
@@ -98,6 +100,7 @@ Route::prefix('publico')->group(function () {
         'horarioGrado'
     ]);
 
+    Route::get('/horario/aula/{id}/horas-libres', [PublicController::class, 'horasLibresAula']);
     Route::get('/horario/aula/{id}', [
         PublicController::class,
         'horarioAula'
@@ -114,6 +117,10 @@ Route::prefix('publico')->group(function () {
 // ============================================
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/referencias-profesores', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'referenciasProfesores']);
+    Route::put('/referencias-profesores/{profesor}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateProfesor']);
+    Route::put('/referencias-horario/{nivel}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'update']);
+    Route::put('/referencias-horario/{nivel}/horas', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateHoras']);
     Route::get('/codigos/{catalogo}/siguiente', function (string $catalogo) {
         return response()->json(['codigo' => app(\App\Services\CodigoSecuencialService::class)->siguiente($catalogo)]);
     });

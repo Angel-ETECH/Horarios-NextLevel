@@ -18,11 +18,12 @@ class HorarioRecesoService
                 continue;
             }
             foreach ($niveles as $nombreNivel => $rangos) {
+                $rangos = app(PreferenciasHorarioService::class)->obtener($nombreNivel)['recesos'];
                 if ($nivel && $nivel !== $nombreNivel) {
                     continue;
                 }
                 foreach ($rangos as $rango) {
-                    if ($turno !== 'tarde') {
+                    if ($turno !== 'tarde' || $this->minutos($rango['hora_inicio']) >= 12 * 60) {
                         $recesos->push(new BloqueHorario($rango + ['tipo' => 'receso']));
                     }
                 }
@@ -79,7 +80,7 @@ class HorarioRecesoService
         $normalizada->setRelation('bloques', $bloques);
         $normalizada->setRelation('bloquesClase', $bloques->where('tipo', 'clase')->values());
         $normalizada->setRelation('bloquesReceso', $bloques->where('tipo', 'receso')->values());
-        $normalizada->setAttribute('recesos_fijos', true);
+        $normalizada->setAttribute('recesos_fijos', false);
         return $normalizada;
     }
 

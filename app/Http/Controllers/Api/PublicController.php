@@ -433,45 +433,7 @@ class PublicController extends Controller
         // INSTITUCIÓN
         // =====================================================
 
-        if (
-            $request->institucion ===
-            'colegio'
-        ) {
-
-            $query->where(
-                function ($q) {
-
-                    $q->whereIn(
-                        'nivel',
-                        [
-                            'primaria',
-                            'secundaria',
-                        ]
-                    )
-                        ->orWhere(
-                            'nivel',
-                            'todos'
-                        );
-                }
-            );
-
-        } else {
-
-            $query->where(
-                function ($q) {
-
-                    $q->where(
-                        'nivel',
-                        'academia'
-                    )
-                        ->orWhere(
-                            'nivel',
-                            'todos'
-                        );
-                }
-            );
-        }
-
+        $query->whereIn('institucion', [$request->institucion, 'ambos']);
 
         // =====================================================
         // BÚSQUEDA
@@ -938,6 +900,20 @@ class PublicController extends Controller
      * Devuelve el HTML preparado para que el frontend
      * lo capture usando html2canvas.
      */
+    public function imagenGrado(Request $request, int $id): JsonResponse
+    {
+        $request->validate(['institucion' => 'required|in:colegio,academia', 'semana_inicio' => 'nullable|date_format:Y-m-d']);
+        $grado = Grado::where('activo', true)->findOrFail($id);
+        abort_unless(($grado->nivel === 'academia' ? 'academia' : 'colegio') === $request->institucion, 404);
+        $filtros = ['grado_id' => $id, 'institucion' => $request->institucion, 'semana_inicio' => $request->input('semana_inicio')];
+        $horarios = $this->exportService->prepareData($filtros);
+        abort_if($horarios->isEmpty(), 404, 'Este grado no tiene clases para exportar.');
+        return response()->json(['success' => true, 'data' => [
+            'html' => $this->exportService->getHtmlForImage($horarios, 'Horario de '.$grado->nombre_completo, $filtros),
+            'nombre_archivo' => 'Horario_'.$grado->codigo.'.png', 'total_registros' => $horarios->count(),
+        ]]);
+    }
+
     public function imagenProfesor(
         Request $request,
         int $id
@@ -1177,8 +1153,6 @@ class PublicController extends Controller
                     'turno' =>
                         $grado->turno,
 
-                    'numero_estudiantes' =>
-                        $grado->numero_estudiantes,
                 ],
 
                 'total_clases' =>
@@ -1200,6 +1174,19 @@ class PublicController extends Controller
     /**
      * GET /api/publico/horario/aula/{id}
      */
+    public function horasLibresAula(Request $request, int $id, \App\Services\HorasLibresAulaService $service): JsonResponse
+    {
+        $datos = $request->validate([
+            'institucion' => 'required|in:colegio,academia',
+            'semana_inicio' => 'required|date_format:Y-m-d',
+        ]);
+        $aula = Aula::where('activo', true)
+            ->whereIn('institucion', [$datos['institucion'], 'ambos'])
+            ->findOrFail($id);
+
+        return response()->json(['data' => $service->consultar($aula, $datos['institucion'], $datos['semana_inicio'])]);
+    }
+
     public function horarioAula(
         Request $request,
         int $id
@@ -1214,9 +1201,8 @@ class PublicController extends Controller
                 'activo',
                 true
             )
-                ->find(
-                    $id
-                );
+                ->when($request->filled('institucion'), fn ($q) => $q->whereIn('institucion', [$request->institucion, 'ambos']))
+                ->find($id);
 
 
         if (!$aula) {

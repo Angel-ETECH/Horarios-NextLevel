@@ -327,8 +327,8 @@
     };
     $nombreProfesor = $primerHorario?->profesor?->nombre_completo ?? 'No especificado';
     $codigoProfesor = $primerHorario?->profesor?->codigo ?? 'N/A';
-    $esProfesor = !empty($filtros['profesor_id']);
-    $tipoConsulta = $esProfesor ? 'profesor' : (!empty($filtros['aula_id']) ? 'aula' : (!empty($filtros['grado_id']) ? 'grado' : (!empty($filtros['curso_id']) ? 'curso' : null)));
+    $tipoConsulta = \App\Services\ExportService::tipoConsulta($filtros);
+    $esProfesor = $tipoConsulta === 'profesor';
     $registroConsulta = $tipoConsulta ? $primerHorario?->{$tipoConsulta} : null;
     $etiquetaConsulta = $tipoConsulta ? ucfirst($tipoConsulta) : 'Consulta';
     $nombreConsulta = $registroConsulta?->nombre_completo ?? $registroConsulta?->nombre ?? 'Horario general';
@@ -379,6 +379,9 @@
         $celdas[$bloqueKey][$diaKey][] = $horario;
     }
 
+    foreach (app(\App\Services\PreferenciasHorarioService::class)->recesosParaExportacion($filtros) as $receso) {
+        $bloques[] = ['inicio' => $receso['hora_inicio'], 'fin' => $receso['hora_fin'], 'receso' => $receso['nombre']];
+    }
     uasort($bloques, fn ($a, $b) => strcmp($a['inicio'], $b['inicio']) ?: strcmp($a['fin'], $b['fin']));
 
 @endphp
@@ -442,6 +445,10 @@
         </thead>
         <tbody>
             @forelse($bloques as $bloqueKey => $bloque)
+                @if(isset($bloque['receso']))
+                    @include('exports.partials.recesos', ['columnas' => 8])
+                    @continue
+                @endif
                 <tr>
                     <td class="time-cell">{{ $bloque['inicio'] }} - {{ $bloque['fin'] }}</td>
                     @foreach($dias as $diaKey => $nombreDia)
@@ -487,6 +494,7 @@
             @endforelse
         </tbody>
     </table>
+
 
     <div class="footer">
         <table class="footer-table">

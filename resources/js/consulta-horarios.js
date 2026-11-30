@@ -1,3 +1,4 @@
+import { controlHorasLibres } from './horas-libres-aula';
 import html2canvas from 'html2canvas';
 import { fechaActualHorario } from './calendario-actual';
 
@@ -902,6 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =============================================================
 
     function limpiarResultado() {
+        horarioContainer?.querySelector('.horas-libres-aula')?.remove();
 
         mensaje?.classList.add(
             'hidden'
@@ -1910,10 +1912,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
 
+        if (btnDescargarPdf) btnDescargarPdf.hidden = tipoSeleccionado !== 'profesor';
         accionesDescarga?.classList.toggle(
             'visible',
-            tipoSeleccionado ===
-            'profesor' &&
+            ['profesor', 'grado'].includes(tipoSeleccionado) &&
             cantidadClases >
             0
         );
@@ -2570,6 +2572,11 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
 
+            horarioContainer.querySelector('.horas-libres-aula')?.remove();
+            if (tipoSeleccionado === 'aula') {
+                horarioContainer.prepend(controlHorasLibres(id, institucionSeleccionada, semana));
+            }
+
             if (
                 !horarios.length
             ) {
@@ -2804,14 +2811,13 @@ document.addEventListener('DOMContentLoaded', () => {
         async () => {
 
             if (
-                tipoSeleccionado !==
-                'profesor' ||
+                !['profesor', 'grado'].includes(tipoSeleccionado) ||
                 !registroSeleccionadoActual ||
                 !horariosSeleccionadosActuales.length
             ) {
 
                 mostrarMensaje(
-                    'Primero consulta el horario de un profesor.'
+                    'Primero consulta el horario de un profesor o grado.'
                 );
 
                 return;
@@ -2854,9 +2860,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const respuesta =
                     await apiGet(
-                        API.horarioProfesorImagen(
-                            profesorId
-                        ),
+                        (tipoSeleccionado === 'grado' ? `/api/publico/horario/grado/${profesorId}/imagen` : API.horarioProfesorImagen(profesorId)),
                         {
                             institucion:
                                 institucionSeleccionada,

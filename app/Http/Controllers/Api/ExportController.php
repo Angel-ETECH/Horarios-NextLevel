@@ -32,6 +32,7 @@ class ExportController extends Controller
             'institucion',
             'periodo_academico',
             'tipo',
+            'tipo_consulta',
             'fecha_inicio',
             'fecha_fin',
             'semana_inicio',

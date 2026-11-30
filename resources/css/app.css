@@ -1,5 +1,26 @@
 @import 'tailwindcss';
 
+#editar-horas-dialogo::backdrop { background: rgba(15, 39, 73, .45); }
+.editar-horas-visuales { display: inline-flex; align-items: center; justify-content: center; margin: 0; min-height: 30px; padding: 4px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 20px; letter-spacing: normal; background: white; color: #0f2749; cursor: pointer; }
+.editar-horas-visuales:hover { background: #eff6ff; border-color: #93b4db; }
+.editar-horas-visuales:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+[data-grupo-card^="grado-"] .horario-timeline-grid,
+[data-grupo-card^="prof-"] .horario-timeline-grid { --horario-ancho-eje: 132px; }
+[data-grupo-card^="prof-"] .horario-timeline-head-time { justify-content: center; letter-spacing: normal; }
+[data-grupo-card^="prof-"] .horario-timeline-head-time,
+[data-grupo-card^="grado-"] .horario-timeline-head-time { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; min-height: 78px; letter-spacing: normal; }
+[data-grupo-card^="grado-"] .horario-timeline-axis-label.major { padding: 0 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 700; white-space: nowrap; box-sizing: border-box; }
+.horario-timeline-reference-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px; box-sizing: border-box; border-top: 1px solid #dce4ee; border-bottom: 1px solid #dce4ee; background: #f8fafc; color: #0f2749; font-size: 12px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-grupo-card] .horario-timeline-reference-row { border-top: 0; }
+:is([data-grupo-card^="grado-"], [data-grupo-card^="prof-"]) .horario-timeline-day::before {
+    top: 0;
+    bottom: 0;
+    background-image: var(--horario-guias, none);
+}
+
+
+[data-grupo-card] .horario-timeline-receso { background-color: #fcecec; }
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
@@ -95,3 +116,47 @@ input[data-codigo-automatico]:disabled {
 }
 @keyframes aviso-check { from { opacity: 0; transform: scale(.65); } 70% { opacity: 1; transform: scale(1.1); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .aviso-carga-check { animation: none; } }
+
+.horas-libres-aula {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e0e8f1;
+    background: #f7fafc;
+    color: #173652;
+}
+.horas-libres-aula button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #c9d8e7;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+.horas-libres-aula button:hover,
+.horas-libres-aula button[aria-expanded="true"] {
+    border-color: #93a9c9;
+    background: #edf4fc;
+}
+.horas-libres-aula button:focus-visible { outline: 2px solid #365fa0; outline-offset: 3px; }
+.horas-libres-resultado { margin-top: 12px; font-size: 13px; }
+.horas-libres-resultado h4 { font-size: 14px; font-weight: 800; }
+.horas-libres-resultado p { margin-top: 4px; color: #4e6278; }
+.horas-libres-resultado dl { margin-top: 10px; }
+.horas-libres-resultado dl > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px 10px;
+    padding: 7px 0;
+    border-top: 1px solid #e0e8f1;
+}
+.horas-libres-resultado dt { font-weight: 700; text-transform: capitalize; }
+.horas-libres-resultado dd { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.horas-libres-resultado dd span {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #e5f2ec;
+    color: #175440;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}

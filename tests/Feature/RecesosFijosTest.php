@@ -36,7 +36,7 @@ class RecesosFijosTest extends TestCase
     {
         $this->withoutMiddleware();
         $data = $this->getJson('/api/configuraciones-horario/recesos?'.http_build_query(compact('institucion', 'nivel')))
-            ->assertOk()->assertJsonPath('recesos_fijos', true)->json('data');
+            ->assertOk()->assertJsonPath('recesos_fijos', false)->json('data');
         $this->assertSame($rangos, array_map(fn ($r) => [$r['hora_inicio'], $r['hora_fin']], $data));
         $this->assertDatabaseCount('configuracion_horarios', 0);
     }

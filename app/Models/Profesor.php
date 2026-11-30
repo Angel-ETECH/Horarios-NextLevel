@@ -31,7 +31,10 @@ class Profesor extends Model
         'observaciones'
     ];
 
+    protected $hidden = ['horas_referencia'];
+
     protected $casts = [
+        'horas_referencia' => 'array',
         'fecha_nacimiento' => 'date',
         'carga_horaria_maxima' => 'integer',
         'carga_horaria_actual' => 'integer'

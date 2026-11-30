@@ -26,7 +26,7 @@ class ConfiguracionHorarioController extends Controller
             $query->where('activo', $request->boolean('activo'));
         }
         return response()->json(['success' => true, 'data' => $query->orderBy('institucion')->orderBy('nivel')->orderBy('turno')
-            ->get()->map(fn ($config) => $this->recesoService->normalizarConfiguracion($config)), 'recesos_fijos' => true]);
+            ->get()->map(fn ($config) => $this->recesoService->normalizarConfiguracion($config)), 'recesos_fijos' => false]);
     }
 
     public function show(int $id): JsonResponse
@@ -51,7 +51,7 @@ class ConfiguracionHorarioController extends Controller
 
     private function rechazarEdicion(): never
     {
-        throw ValidationException::withMessages(['configuracion' => 'Los recesos institucionales son fijos y no se pueden editar ni eliminar.']);
+        throw ValidationException::withMessages(['configuracion' => 'Edita los recesos desde «Configurar referencias de hora y recesos». La jornada de programación se conserva.']);
     }
 
     public function vigente(Request $request): JsonResponse
@@ -78,6 +78,6 @@ class ConfiguracionHorarioController extends Controller
             'id' => null, 'nombre' => $receso->nombre, 'hora_inicio' => Carbon::parse($receso->hora_inicio)->format('H:i'),
             'hora_fin' => Carbon::parse($receso->hora_fin)->format('H:i'),
         ])->values();
-        return response()->json(['success' => true, 'data' => $data, 'total' => $data->count(), 'recesos_fijos' => true]);
+        return response()->json(['success' => true, 'data' => $data, 'total' => $data->count(), 'recesos_fijos' => false]);
     }
 }

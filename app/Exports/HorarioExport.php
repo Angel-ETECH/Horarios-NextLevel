@@ -55,6 +55,7 @@ class HorarioMatrizSheet implements FromArray, WithEvents, WithTitle
 
     private array $cellStyles = [];
     private array $rowHeights = [];
+    private array $filasReceso = [];
 
     public function __construct(
         private $horarios,
@@ -91,11 +92,21 @@ class HorarioMatrizSheet implements FromArray, WithEvents, WithTitle
             ['Hora', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'],
         ];
 
+        $this->filasReceso = [];
         $slots = $this->obtenerFranjas();
+        foreach (app(\App\Services\PreferenciasHorarioService::class)->recesosParaExportacion($this->filtros) as $receso) {
+            $slots[] = ['orden' => $this->minutos($receso['hora_inicio']), 'receso' => $receso];
+        }
+        usort($slots, fn ($a, $b) => $a['orden'] <=> $b['orden']);
         $horariosPorDiaYHora = $this->agruparHorarios();
 
         foreach ($slots as $slot) {
             $rowNumber = count($rows) + 1;
+            if (isset($slot['receso'])) {
+                $this->filasReceso[$rowNumber] = $slot['receso'];
+                $rows[] = [$slot['receso']['hora_inicio'].'–'.$slot['receso']['hora_fin']];
+                continue;
+            }
             $row = [$slot['label']];
             $maxItems = 1;
 
@@ -171,6 +182,13 @@ class HorarioMatrizSheet implements FromArray, WithEvents, WithTitle
                 $this->aplicarAnchos($sheet);
                 $this->aplicarEstilosBase($sheet, $highestRow);
                 $this->aplicarEstilosCeldas($sheet);
+                foreach ($this->filasReceso as $fila => $receso) {
+                    $sheet->mergeCells("B{$fila}:H{$fila}");
+                    $sheet->setCellValueExplicit("B{$fila}", $receso['nombre'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                    $sheet->getStyle("A{$fila}:H{$fila}")->getFill()->setFillType('solid')->getStartColor()->setRGB('EAF1F7');
+                    $sheet->getStyle("B{$fila}:H{$fila}")->getAlignment()->setHorizontal('center');
+                    $sheet->getRowDimension($fila)->setRowHeight(23);
+                }
             },
         ];
     }
@@ -400,7 +418,7 @@ class HorarioMatrizSheet implements FromArray, WithEvents, WithTitle
 
     private function esExportacionProfesor(): bool
     {
-        return !empty($this->filtros['profesor_id']);
+        return \App\Services\ExportService::tipoConsulta($this->filtros) === 'profesor';
     }
 
     private function paletaHorario($horario): array
@@ -433,6 +451,11 @@ class HorarioMatrizSheet implements FromArray, WithEvents, WithTitle
 
     private function valorPrincipal(): string
     {
+        $tipo = \App\Services\ExportService::tipoConsulta($this->filtros);
+        if ($tipo && ($registro = $this->horarios->first()?->{$tipo})) {
+            return $registro->nombre_completo ?? $registro->nombre;
+        }
+
         $profesores = $this->horarios
             ->map(fn ($h) => $this->nombreProfesor($h))
             ->filter(fn ($nombre) => $nombre !== 'Sin profesor')
