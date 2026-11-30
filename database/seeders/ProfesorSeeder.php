@@ -13,6 +13,7 @@ class ProfesorSeeder extends Seeder
         $profesores = [
             [
                 'codigo' => 'DOC-001',
+                'institucion' => 'ambos',
                 'nombre' => 'Carlos',
                 'apellido_paterno' => 'García',
                 'apellido_materno' => 'Pérez',
@@ -24,11 +25,11 @@ class ProfesorSeeder extends Seeder
                 'especialidad' => 'Matemáticas',
                 'carga_horaria_maxima' => 30,
                 'estado' => 'activo',
-                'carga_horaria_actual' => 24,
                 'observaciones' => 'Profesor con 10 años de experiencia'
             ],
             [
                 'codigo' => 'DOC-002',
+                'institucion' => 'ambos',
                 'nombre' => 'María',
                 'apellido_paterno' => 'Rodríguez',
                 'apellido_materno' => 'López',
@@ -40,11 +41,11 @@ class ProfesorSeeder extends Seeder
                 'especialidad' => 'Comunicación',
                 'carga_horaria_maxima' => 28,
                 'estado' => 'activo',
-                'carga_horaria_actual' => 20,
                 'observaciones' => 'Especialista en lingüística'
             ],
             [
                 'codigo' => 'DOC-003',
+                'institucion' => 'ambos',
                 'nombre' => 'Juan',
                 'apellido_paterno' => 'Martínez',
                 'apellido_materno' => 'Sánchez',
@@ -56,11 +57,11 @@ class ProfesorSeeder extends Seeder
                 'especialidad' => 'Ciencias Naturales',
                 'carga_horaria_maxima' => 32,
                 'estado' => 'activo',
-                'carga_horaria_actual' => 28,
                 'observaciones' => 'Biólogo con maestría'
             ],
             [
                 'codigo' => 'DOC-004',
+                'institucion' => 'ambos',
                 'nombre' => 'Ana',
                 'apellido_paterno' => 'Torres',
                 'apellido_materno' => 'Flores',
@@ -72,7 +73,6 @@ class ProfesorSeeder extends Seeder
                 'especialidad' => 'Inglés',
                 'carga_horaria_maxima' => 25,
                 'estado' => 'activo',
-                'carga_horaria_actual' => 20,
                 'observaciones' => 'Certificada en Cambridge'
             ],
             [
@@ -88,7 +88,6 @@ class ProfesorSeeder extends Seeder
                 'especialidad' => 'Historia',
                 'carga_horaria_maxima' => 26,
                 'estado' => 'activo',
-                'carga_horaria_actual' => 18,
                 'observaciones' => 'Historiador con 15 años'
             ]
         ];

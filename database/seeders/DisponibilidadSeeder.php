@@ -44,6 +44,23 @@ class DisponibilidadSeeder extends Seeder
             ['profesor_id' => 5, 'dia_semana' => 'viernes', 'hora_inicio' => '13:00', 'hora_fin' => '19:00', 'tipo' => 'disponible', 'turno' => 'tarde', 'observacion' => null],
         ];
 
+        foreach ([1, 2, 3, 4] as $profesorId) {
+            // Datos de demostración. Cada docente tiene franjas distintas a Colegio.
+            foreach (['lunes', 'martes', 'miércoles', 'jueves', 'viernes'] as $dia) {
+                $manana = $profesorId === 3;
+                $disponibilidades[] = [
+                    'profesor_id' => $profesorId,
+                    'institucion' => 'academia',
+                    'dia_semana' => $dia,
+                    'hora_inicio' => $manana ? '07:00' : '13:00',
+                    'hora_fin' => $manana ? '13:00' : '18:30',
+                    'tipo' => 'disponible',
+                    'turno' => $manana ? 'mañana' : 'tarde',
+                    'observacion' => 'Disponibilidad de demostración',
+                ];
+            }
+        }
+
         foreach ($disponibilidades as $disponibilidad) {
             DisponibilidadProfesor::create($disponibilidad);
         }
