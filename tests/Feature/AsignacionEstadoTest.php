@@ -677,13 +677,14 @@ class AsignacionEstadoTest extends TestCase
                     ],
                 ])->render();
                 $this->assertMatchesRegularExpression('/class="meta-label">'.ucfirst($tipo).'</', $html);
-                $body = explode('<tbody>', $html, 2)[1];
+                $compacto = $template === 'exports.horario-imagen' && $tipo === 'profesor';
+                $body = explode($compacto ? '<section class="profesor-turno">' : '<tbody>', $html, 2)[1];
                 if ($tipo === 'profesor') {
                     $this->assertStringNotContainsString('Profesor Prueba', $body);
                 } else {
                     $this->assertStringContainsString('Profesor Prueba', $body);
                 }
-                $this->assertStringContainsString('class-card tone-0', $body);
+                $this->assertStringContainsString($compacto ? 'class="profesor-bloque' : 'class-card tone-0', $body);
             }
         }
     }

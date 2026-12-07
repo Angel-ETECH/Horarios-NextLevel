@@ -249,7 +249,7 @@
             border-left: 5px solid #2563eb;
             background: #fff7f8;
             box-shadow: 0 1px 2px rgba(15, 39, 73, 0.06);
-            overflow: hidden;
+            overflow-wrap: anywhere;
         }
 
         .class-card + .class-card {
@@ -278,11 +278,12 @@
             font-weight: 900;
             line-height: 1.08;
             letter-spacing: -0.15px;
-            max-width: 78%;
+            min-width: 0;
         }
 
         .level-badge {
             display: inline-block;
+            flex: 0 0 auto;
             min-width: 34px;
             padding: 4px 7px;
             border-radius: 6px;
@@ -334,7 +335,8 @@
             font-weight: 900;
             line-height: 1.12;
             text-align: right;
-            overflow-wrap: break-word;
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         .empty-slot {
@@ -379,15 +381,33 @@
             font-weight: 900;
             box-shadow: none;
         }
-        .profesor-schedule th:first-child { width: 88px; }
-        .profesor-schedule td { padding: 0; height: auto; vertical-align: top; }
-        .profesor-axis, .profesor-day { position: relative; }
-        .hour-reference { position: absolute; left: 0; right: 0; display: block; font-weight: 700; font-size: 24px; line-height: 28px; }
-        .profesor-hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid #dbe5f1; }
-        .profesor-class { position: absolute; left: 6px; right: 6px; }
-        .profesor-class .class-card { height: auto; padding: 8px 10px; }
-        .profesor-class .course { font-size: 17px; }
-        .profesor-class .grade { font-size: 15px; line-height: 21px; }
+        .profesor-turno { margin: 12px 0 20px; }
+        .profesor-turno h2 { margin: 0 0 10px; font-size: 26px; }
+        .profesor-turno small { margin-left: 9px; font-size: 14px; color: #536a83; }
+        .profesor-columnas { display: grid; grid-template-columns: 65px repeat(7, minmax(0, 1fr)); gap: 3px; }
+        .profesor-cabecera { margin: 0; padding: 9px; border-radius: 6px; background: #15355b; color: white; text-align: center; font-size: 16px; }
+        .profesor-hora { display: grid; place-items: center; border-radius: 6px; background: #e1ebf6; color: #173557; font-size: 19px; }
+        .profesor-columna { min-width: 0; padding: 5px; border-radius: 6px; background: #eff4fa; }
+        .profesor-sin-clases { display: grid; place-items: center; min-height: 100%; color: #536a83; }
+        .profesor-bloque {
+            display: grid;
+            gap: 2px;
+            grid-template-columns: minmax(0, 1fr);
+            margin-bottom: 5px;
+            padding: 8px 10px;
+            border-left: 4px solid #e89a23;
+            border-radius: 6px;
+            background: #fff7e6;
+            font-size: 14px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        .profesor-bloque:last-child { margin-bottom: 0; }
+        .profesor-bloque.primaria { border-color: #df325f; background: #fff2f5; }
+        .profesor-bloque.academia { border-color: #6754bb; background: #f2eeff; }
+        .profesor-bloque > * { display: block; }
+        .profesor-bloque strong { font-size: 15px; }
+        .profesor-bloque span { color: #415671; }
     </style>
 </head>
 <body>
@@ -595,35 +615,48 @@
 
     @if($esProfesor && $horariosOrdenados->isNotEmpty())
         @php
-            $minutosImagen = fn ($hora) => (int) substr($formatearHora($hora), 0, 2) * 60 + (int) substr($formatearHora($hora), 3, 2);
-            $inicioEje = 7 * 60;
-            $finEje = max($inicioEje + 60, $horariosOrdenados->max(fn ($h) => $minutosImagen($h->hora_fin)));
-            $menorDuracion = max(1, $horariosOrdenados->min(fn ($h) => $minutosImagen($h->hora_fin) - $minutosImagen($h->hora_inicio)));
-            $pixelesPorMinuto = max(3, 160 / $menorDuracion);
-            $altoEje = ($finEje - $inicioEje) * $pixelesPorMinuto + 12;
+            $turnos = $horariosOrdenados->groupBy(fn ($clase) =>
+                $formatearHora($clase->hora_inicio) < '12:00' ? 'Mañana' : 'Tarde'
+            );
         @endphp
-        <table class="schedule profesor-schedule">
-            <thead><tr><th>Hora</th>@foreach($dias as $nombreDia)<th>{{ $nombreDia }}</th>@endforeach</tr></thead>
-            <tbody><tr>
-                <td class="time-cell"><div class="profesor-axis" style="height:{{ $altoEje }}px">
-                    @for($minuto = $inicioEje; $minuto < $finEje; $minuto += 60)
-                        <span class="hour-reference" style="top:{{ ($minuto - $inicioEje + min(60, $finEje - $minuto) / 2) * $pixelesPorMinuto - 14 + 6 }}px">{{ intdiv($minuto, 60) }}</span>
-                    @endfor
-                </div></td>
-                @foreach($dias as $diaKey => $nombreDia)
-                    <td><div class="profesor-day" style="height:{{ $altoEje }}px">
-                        @for($minuto = $inicioEje + 60; $minuto < $finEje; $minuto += 60)
-                            <div class="profesor-hour-line" style="top:{{ ($minuto - $inicioEje) * $pixelesPorMinuto + 6 }}px"></div>
-                        @endfor
-                        @foreach($horariosOrdenados->filter(fn ($h) => $normalizarDia($h->dia_semana) === $diaKey) as $item)
-                            <div class="profesor-class" style="top:{{ ($minutosImagen($item->hora_inicio) - $inicioEje) * $pixelesPorMinuto + 6 }}px">
-                                @include('exports.partials.clase-imagen')
+        @foreach (['Mañana', 'Tarde'] as $turno)
+            @php
+                $clases = $turnos->get($turno, collect());
+            @endphp
+            @continue($clases->isEmpty())
+            <section class="profesor-turno">
+                <h2>{{ $turno }} <small>{{ $clases->count() }} {{ $clases->count() === 1 ? 'clase' : 'clases' }}</small></h2>
+                <div class="profesor-columnas">
+                    <h3 class="profesor-cabecera">Hora</h3>
+                    @foreach ($dias as $nombreDia)
+                        <h3 class="profesor-cabecera">{{ $nombreDia }}</h3>
+                    @endforeach
+                    @php
+                        $filas = $clases->groupBy(fn ($clase) => (int) $formatearHora($clase->hora_inicio))->sortKeys();
+                    @endphp
+                    @foreach ($filas as $hora => $clasesHora)
+                        <strong class="profesor-hora">{{ $hora }}</strong>
+                        @php
+                            $clasesPorDia = $clasesHora->groupBy(fn ($clase) => $normalizarDia($clase->dia_semana));
+                        @endphp
+                        @foreach ($dias as $diaKey => $nombreDia)
+                            <div class="profesor-columna">
+                                @forelse ($clasesPorDia->get($diaKey, collect())->sortBy('hora_inicio') as $clase)
+                                    <article class="profesor-bloque {{ $clase->grado?->nivel }}">
+                                        <b>{{ $formatearHora($clase->hora_inicio) }}–{{ $formatearHora($clase->hora_fin) }}</b>
+                                        <strong>{{ $clase->tipo === 'recuperacion' ? 'Recuperación: ' : '' }}{{ $clase->curso?->nombre ?? 'Curso no especificado' }}</strong>
+                                        <span>{{ $clase->grado?->nombre_completo ?? 'Grado no especificado' }}</span>
+                                        <span>{{ $clase->aula?->nombre ?? 'Aula no asignada' }}</span>
+                                    </article>
+                                @empty
+                                    <span class="profesor-sin-clases" aria-label="Sin clases">–</span>
+                                @endforelse
                             </div>
                         @endforeach
-                    </div></td>
-                @endforeach
-            </tr></tbody>
-        </table>
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
     @else
     <table class="schedule {{ $tipoConsulta === 'grado' ? 'schedule-grade' : '' }}">
         <thead>

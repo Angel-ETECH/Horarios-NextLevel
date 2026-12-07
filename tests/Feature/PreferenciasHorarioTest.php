@@ -78,18 +78,31 @@ class PreferenciasHorarioTest extends ProgramacionAsignacionTest
         $this->assertStringEndsWith('.png', $data['nombre_archivo']);
     }
 
-    public function test_imagen_profesor_usa_horas_enteras_y_conserva_horarios_en_cada_curso(): void
+    public function test_imagen_profesor_conserva_los_siete_dias_por_turno_y_las_horas_exactas(): void
     {
         $this->crearClase();
         $segunda = Horario::first()->replicate();
         $segunda->hora_inicio = '07:45';
         $segunda->hora_fin = '08:30';
         $segunda->save();
+        $mediaManana = Horario::first()->replicate();
+        $mediaManana->hora_inicio = '09:15';
+        $mediaManana->hora_fin = '10:00';
+        $mediaManana->save();
+        $tarde = Horario::first()->replicate();
+        $tarde->dia_semana = 'miércoles';
+        $tarde->hora_inicio = '12:00';
+        $tarde->hora_fin = '12:45';
+        $tarde->save();
         $html = $this->getJson('/api/publico/horario/profesor/'.Profesor::first()->id.'/imagen?institucion=colegio')
             ->assertOk()->json('data.html');
-        $this->assertMatchesRegularExpression('/class="hour-reference"[^>]*>7<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/class="hour-reference"[^>]*>8<\/span>/', $html);
-        $this->assertDoesNotMatchRegularExpression('/class="hour-reference"[^>]*>9<\/span>/', $html);
+        $this->assertStringContainsString('Mañana <small>3 clases', $html);
+        $this->assertStringContainsString('Tarde <small>1 clase', $html);
+        $this->assertSame(2, substr_count($html, '<h3 class="profesor-cabecera">Domingo</h3>'));
+        $this->assertSame(4, substr_count($html, '<article class="profesor-bloque'));
+        preg_match_all('/class="profesor-hora">([0-9]+)</', $html, $horas);
+        $this->assertSame(['7', '9', '12'], $horas[1]);
+        $this->assertStringContainsString('12:00–12:45', $html);
         $this->assertStringContainsString('07:00–07:45', $html);
         $this->assertStringContainsString('07:45–08:30', $html);
     }
