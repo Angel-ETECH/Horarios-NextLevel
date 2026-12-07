@@ -15,10 +15,9 @@ class DatabaseSeeder extends Seeder
             GradoSeeder::class,
             CursoSeeder::class,
             AulaSeeder::class,
-            DisponibilidadSeeder::class,
             ProfesorCursoSeeder::class,
             ConfiguracionHorarioSeeder::class,
-            HorarioSeeder::class
+            HorarioCompletoSeeder::class,
         ]);
     }
 }
