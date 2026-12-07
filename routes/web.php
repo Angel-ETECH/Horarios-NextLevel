@@ -95,21 +95,6 @@ Route::get('/login', function () {
 |--------------------------------------------------------------------------
 | REGISTRO
 |--------------------------------------------------------------------------
-|
-| Por ahora esta ruta solamente muestra el frontend.
-|
-| Más adelante el backend deberá encargarse de:
-|
-| POST /api/register
-|
-| y validar:
-|
-| - nombre
-| - correo
-| - contraseña
-| - confirmación de contraseña
-| - código de invitación
-|
 */
 
 Route::get('/registro', function () {

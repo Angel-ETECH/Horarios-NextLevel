@@ -3583,7 +3583,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 display:flex;
                 width:100%;
                 height:100%;
-                overflow:hidden;
+                align-items:flex-start;
                 border:1px solid;
                 border-radius:14px;
 
@@ -3607,6 +3607,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .horario-card-accent{
                 width:5px;
                 flex:0 0 5px;
+                align-self:stretch;
             }
 
             .horario-card-content{
@@ -3787,33 +3788,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             /* ================================================
-               CLASES MUY CORTAS
-            ================================================= */
-
-            .horario-clase-timeline.compacta
-            .horario-card-content{
-                gap:1px;
-                padding-top:5px;
-                padding-bottom:5px;
-            }
-
-            .horario-clase-timeline.compacta
-            .horario-card-third,
-            .horario-clase-timeline.muy-compacta
-            .horario-card-third{
-                display:none;
-            }
-
-            .horario-clase-timeline.muy-compacta
-            .horario-card-time{
-                padding:
-                    2px
-                    6px;
-
-                font-size:8px;
-            }
-
-            /* ================================================
                DRAG
             ================================================= */
 
@@ -3934,12 +3908,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             .horario-clase-timeline[draggable="true"]{cursor:grab;}
             .horario-card-accent{flex:0 0 1px;}
-            .horario-card-content{gap:2px;padding:5px 7px;}
+            .horario-card-content{gap:3px;padding:7px;overflow-wrap:anywhere;}
+            .horario-clase-timeline.con-espacio .horario-card-content{align-self:safe center;}
             .horario-card-title,
             .horario-card-secondary{
-                display:-webkit-box;
-                -webkit-box-orient:vertical;
-                -webkit-line-clamp:2;
+                display:block;
+                overflow:visible;
                 overflow-wrap:anywhere;
                 white-space:normal;
                 flex-shrink:0;
@@ -3948,22 +3922,15 @@ document.addEventListener('DOMContentLoaded', () => {
             .horario-card-secondary{font-size:11px;font-weight:600;line-height:1.15;}
             .horario-clase-timeline .btn-eliminar-horario{top:auto;right:3px;bottom:3px;width:24px;height:24px;}
             .horario-clase-timeline:has(.btn-eliminar-horario) .horario-card-time{padding-right:24px;}
-            .horario-card-third{display:flex;flex-wrap:wrap;gap:1px 5px;color:inherit;font-size:10px;}
-            .horario-card-location{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+            .horario-card-third{display:flex;flex-wrap:wrap;gap:1px 5px;color:inherit;font-size:10px;white-space:normal;}
+            .horario-card-location{min-width:0;overflow-wrap:anywhere;}
             .horario-card-recovery-label{font-weight:800;}
             .horario-clase-timeline.es-recuperacion{border-style:dashed;}
-            .horario-clase-timeline.compacta .horario-card-content{gap:1px;padding-block:3px;}
-            .horario-clase-timeline.compacta .horario-card-third{display:flex;}
-            .horario-clase-timeline.compacta .horario-card-location{display:none;}
-            .horario-clase-timeline.muy-compacta .horario-card-title,
-            .horario-clase-timeline.muy-compacta .horario-card-secondary{-webkit-line-clamp:1;}
-            .horario-clase-timeline.muy-compacta .horario-card-content{padding-block:2px;}
-            .horario-clase-timeline.muy-compacta.es-recuperacion .horario-card-secondary{display:none;}
-            .horario-card-time,
-            .horario-clase-timeline.muy-compacta .horario-card-time{
+            .horario-card-time{
                 display:flex;
                 gap:5px;
                 justify-content:flex-start;
+                margin-top:2px;
                 width:auto;
                 border:0;
                 padding:0;
@@ -4062,20 +4029,7 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    function rangoTimeline(paddingSuperior = TIMELINE.paddingSuperior) {
-        /*
-         * MUY IMPORTANTE:
-         *
-         * Este rango es GLOBAL.
-         *
-         * Todos:
-         * - profesores
-         * - aulas
-         * - grados
-         *
-         * usan exactamente la misma escala.
-         */
-
+    function rangoTimeline(paddingSuperior, pxPorMinuto) {
         const desde =
             TIMELINE.inicio;
 
@@ -4088,9 +4042,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 desde
             )
             *
-            TIMELINE.pxPorMinuto;
+            pxPorMinuto;
 
         return {
+            pxPorMinuto,
             desde,
             hasta,
 
@@ -4394,10 +4349,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // CARD DE CLASE
     // =========================================================
 
-    function tarjetaHorario(
-        bloque,
-        alto
-    ) {
+    function tarjetaHorario(bloque) {
         const datos =
             datosTarjeta(
                 bloque
@@ -4407,14 +4359,6 @@ document.addEventListener('DOMContentLoaded', () => {
             colorCurso(
                 datos.principal
             );
-
-        const compacta =
-            alto <
-            82;
-
-        const muyCompacta =
-            alto <
-            66;
 
         const eliminar =
             puedeEditarHorario() && !semanaInput?.value
@@ -4467,16 +4411,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     horario-clase
                     horario-clase-timeline
                     ${bloque.recuperacion_id ? 'es-recuperacion' : ''}
-                    ${
-                        compacta
-                            ? 'compacta'
-                            : ''
-                    }
-                    ${
-                        muyCompacta
-                            ? 'muy-compacta'
-                            : ''
-                    }
                 "
                 draggable="${
                     puedeArrastrar() && !bloque.recuperacion_id
@@ -4579,7 +4513,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     rango.desde
                 )
                 *
-                TIMELINE.pxPorMinuto;
+                rango.pxPorMinuto;
 
             etiquetas.push(
                 `
@@ -4624,7 +4558,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (grupo.tipo === 'grado' || window.referenciasProfesores?.[grupo.id]?.length) {
                 const ordenadas = [...referencias].sort((a, b) => aMinutos(a.split(' - ')[0]) - aMinutos(b.split(' - ')[0]));
                 const finVisual = Math.min(rango.hasta, Math.max(...ordenadas.map(hora => aMinutos(hora.split(' - ')[1]))));
-                const altoFila = (finVisual - rango.desde) * TIMELINE.pxPorMinuto / ordenadas.length;
+                const altoFila = (finVisual - rango.desde) * rango.pxPorMinuto / ordenadas.length;
                 if (altoFila > 0) return ordenadas.map((hora, indice) =>
                     filaReferencia(hora.replace(' - ', '–'), rango.paddingSuperior + indice * altoFila, altoFila)
                 ).join('');
@@ -4635,8 +4569,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }).filter(fila => fila.fin > fila.inicio)
                 .sort((a, b) => a.inicio - b.inicio)
                 .map(fila => filaReferencia(fila.hora,
-                    rango.paddingSuperior + (fila.inicio - rango.desde) * TIMELINE.pxPorMinuto,
-                    (fila.fin - fila.inicio) * TIMELINE.pxPorMinuto
+                    rango.paddingSuperior + (fila.inicio - rango.desde) * rango.pxPorMinuto,
+                    (fila.fin - fila.inicio) * rango.pxPorMinuto
                 )).join('');
         }
         if (referencias?.length) return referencias.map(hora => {
@@ -4644,7 +4578,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const inicio = aMinutos(partes[0]);
             return {hora: partes.join('–'), minuto: partes[1] ? (inicio + aMinutos(partes[1])) / 2 : inicio};
         }).filter(m => m.minuto >= rango.desde && m.minuto <= rango.hasta)
-            .map(m => `<span class="horario-timeline-axis-label major" style="top:${rango.paddingSuperior+(m.minuto-rango.desde)*TIMELINE.pxPorMinuto}px">${esc(m.hora)}</span>`).join('');
+            .map(m => `<span class="horario-timeline-axis-label major" style="top:${rango.paddingSuperior+(m.minuto-rango.desde)*rango.pxPorMinuto}px">${esc(m.hora)}</span>`).join('');
         return etiquetas.join(
             ''
         );
@@ -4704,7 +4638,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 rango.desde
                             )
                             *
-                            TIMELINE.pxPorMinuto;
+                            rango.pxPorMinuto;
 
                         const alto =
                             Math.max(
@@ -4721,7 +4655,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     )
                                 )
                                 *
-                                TIMELINE.pxPorMinuto
+                                rango.pxPorMinuto
                                 -
                                 4
                             );
@@ -4758,21 +4692,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 rango.desde
                             )
                             *
-                            TIMELINE.pxPorMinuto;
-
-                        const alto =
-                            Math.max(
-                                44,
-
-                                (
-                                    item.fin -
-                                    item.inicio
-                                )
-                                *
-                                TIMELINE.pxPorMinuto
-                                -
-                                6
-                            );
+                            rango.pxPorMinuto;
 
                         const porcentaje =
                             100 /
@@ -4788,9 +4708,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 class="
                                     horario-timeline-item
                                 "
+                                data-duracion="${item.fin - item.inicio}"
                                 style="
                                     top:${top + 3}px;
-                                    height:${alto}px;
+                                    height:${(item.fin - item.inicio) * rango.pxPorMinuto - 6}px;
                                     left:calc(
                                         ${left}% + 4px
                                     );
@@ -4799,10 +4720,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     );
                                 "
                             >
-                                ${tarjetaHorario(
-                                    item.bloque,
-                                    alto
-                                )}
+                                ${tarjetaHorario(item.bloque)}
                             </div>
                         `;
                     }
@@ -4823,7 +4741,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 data-dia="${dia.numero}"
                 data-rango-desde="${rango.desde}"
                 data-rango-hasta="${rango.hasta}"
-                data-px-minuto="${TIMELINE.pxPorMinuto}"
+                data-px-minuto="${rango.pxPorMinuto}"
                 data-padding-superior="${rango.paddingSuperior}"
                 style="
                     height:${rango.alto}px;
@@ -4831,13 +4749,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     --timeline-step:${
                         TIMELINE.pasoLinea
                         *
-                        TIMELINE.pxPorMinuto
+                        rango.pxPorMinuto
                     }px;
 
                     --timeline-hour:${
                         60
                         *
-                        TIMELINE.pxPorMinuto
+                        rango.pxPorMinuto
                     }px;
                 "
             >
@@ -4866,11 +4784,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // RENDER GRUPO
     // =========================================================
 
-    function renderTablaGrupo(
-        grupo
-    ) {
+    function renderTablaGrupo(grupo, pxPorMinuto = TIMELINE.pxPorMinuto) {
         const usaFilas = grupo.tipo === 'grado' || grupo.tipo === 'profesor';
-        const rango = rangoTimeline(usaFilas ? 0 : TIMELINE.paddingSuperior);
+        const rango = rangoTimeline(usaFilas ? 0 : TIMELINE.paddingSuperior, pxPorMinuto);
 
         const limites = [];
         const eje = crearEtiquetasTiempo(rango, grupo, limites);
@@ -5210,12 +5126,28 @@ document.addEventListener('DOMContentLoaded', () => {
         contenedor.innerHTML =
             gruposVisibles
                 .map(
-                    renderTablaGrupo
+                    grupo => renderTablaGrupo(grupo)
                 )
                 .join(
                     ''
                 );
 
+        // Medir al ancho real antes de ajustar el eje y los destinos del arrastre.
+        [...contenedor.querySelectorAll('[data-grupo-card]')].forEach((panel, indice) => {
+            const escala = [...panel.querySelectorAll('[data-duracion]')].reduce((minima, tarjeta) => {
+                const duracion = Number(tarjeta.dataset.duracion);
+                return duracion > 0 ? Math.max(minima, (tarjeta.querySelector('.horario-card-content').offsetHeight + 8) / duracion) : minima;
+            }, TIMELINE.pxPorMinuto);
+
+            if (escala > TIMELINE.pxPorMinuto) {
+                panel.outerHTML = renderTablaGrupo(gruposVisibles[indice], escala);
+            }
+        });
+        const tarjetas = [...contenedor.querySelectorAll('.horario-clase-timeline')];
+        const tarjetasConEspacio = tarjetas.filter(tarjeta =>
+            tarjeta.clientHeight - tarjeta.querySelector('.horario-card-content').offsetHeight >= 32
+        );
+        tarjetasConEspacio.forEach(tarjeta => tarjeta.classList.add('con-espacio'));
         contenedor.querySelectorAll('[data-horas-libres-aula]').forEach(panel => {
             panel.replaceWith(controlHorasLibres(panel.dataset.horasLibresAula, institucionActiva,
                 semanaInput?.value || fechaActualHorario()));
