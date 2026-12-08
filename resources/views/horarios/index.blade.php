@@ -1147,7 +1147,7 @@
                     </p>
 
                     <p class="mt-1 text-xs leading-5 text-slate-500">
-                        Para mover una clase, consulta por grado y pulsa «Reorganizar horario».
+                        Arrastra una clase para moverla o usa la papelera para quitarla del horario semanal.
                         Se conservarán el aula y la duración. Para un cambio excepcional usa «Reprogramar clase».
                     </p>
 
@@ -1801,11 +1801,11 @@
                             class="text-lg font-extrabold"
                             style="color:#0F2749;"
                         >
-                            Eliminar horario
+                            Eliminar clase del horario semanal
                         </h2>
 
                         <p class="mt-1 text-sm leading-6 text-slate-500">
-                            Esta clase será eliminada y el espacio volverá a quedar libre.
+                            Esta clase dejará de aparecer cada semana y su espacio quedará libre.
                         </p>
 
                     </div>
@@ -1961,7 +1961,7 @@
                             );
                     "
                 >
-                    Eliminar horario
+                    Eliminar clase del horario semanal
                 </button>
 
             </div>

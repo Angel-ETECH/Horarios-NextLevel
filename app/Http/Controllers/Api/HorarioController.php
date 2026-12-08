@@ -381,12 +381,13 @@ class HorarioController extends Controller
     public function destroy(int $id, Request $request): JsonResponse
     {
         try {
-            $horario = Horario::with(['profesor', 'curso', 'grado', 'aula'])->findOrFail($id);
+            DB::transaction(function () use ($id, $request) {
+                $recuperaciones = app(\App\Services\RecuperacionHorarioService::class);
+                $recuperaciones->bloquearAgenda();
 
-            // Guardar datos antes de eliminar
-            $datos = $this->crearSnapshotHistorial($horario);
-
-            DB::transaction(function () use ($id, $datos, $request, $horario) {
+                $horario = Horario::with(['profesor', 'curso', 'grado', 'aula'])->findOrFail($id);
+                $recuperaciones->protegerPlantilla($horario->id);
+                $datos = $this->crearSnapshotHistorial($horario);
                 $this->historialService->registrarCambio(
                     $id,
                     'eliminar',
@@ -403,6 +404,8 @@ class HorarioController extends Controller
                 'message' => 'Horario eliminado exitosamente'
             ]);
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,

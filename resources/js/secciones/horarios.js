@@ -50,19 +50,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const diaCanonico = dia => ({ miercoles: 'miércoles', sabado: 'sábado' }[dia] || dia);
     const puedeArrastrar = () => reorganizando && !guardandoMovimiento && puedeEditarHorario()
         && getAgrupaPor() === 'grado' && !semanaInput?.value;
-    contenedor.addEventListener('click', event => {
-        if (!event.target.closest('[data-reorganizar]') || guardandoMovimiento) return;
-        reorganizando = !reorganizando;
-        opcionesMovimiento = null;
-        solicitudMovimiento++;
-        if (reorganizando && semanaInput?.value) {
-            $('horario-habitual')?.click();
-        } else {
-            render();
-        }
-        mostrarMensaje(reorganizando
-            ? 'Arrastra una clase dentro de su grado. Verde: destino disponible; rojo: no permitido. El cambio será semanal y conservará el aula y la duración.'
+
+    function cambiarReorganizacion(activa) {
+        if (!semanaInput || guardandoMovimiento || activa === reorganizando) return;
+        if (activa && (!puedeEditarHorario() || getAgrupaPor() !== 'grado')) return;
+
+        if (!activa) cerrarModalEliminarHorario();
+        reorganizando = activa;
+        semanaInput.value = activa ? '' : fechaActualHorario();
+        semanaInput.dispatchEvent(new Event('change'));
+        mostrarMensaje(activa
+            ? 'Arrastra una clase para moverla o usa la papelera para quitarla del horario semanal.'
             : 'Reorganización finalizada.');
+    }
+
+    contenedor.addEventListener('click', event => {
+        if (event.target.closest('[data-reorganizar]')) cambiarReorganizacion(true);
+        if (event.target.closest('[data-terminar-reorganizacion]')) cambiarReorganizacion(false);
     });
     semanaInput?.addEventListener('change', () => {
         if (semanaInput.value) reorganizando = false;
@@ -139,6 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const API = {
         horarios:
             '/api/horarios',
+
+        profesores: '/api/profesores',
 
         grados:
             '/api/grados',
@@ -312,6 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let horariosCache =
         [];
 
+    let profesoresCache = [];
     let gradosCache =
         [];
 
@@ -951,7 +958,6 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    $('horario-habitual')?.classList.toggle('hidden', !puedeEditarHorario());
     if (
         modoEdicionEl
         &&
@@ -1820,6 +1826,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 grados,
                 disponibilidades,
                 configuraciones,
+                profesores,
             ] =
                 await Promise.all([
                     cargarTodasLasPaginas(
@@ -1863,6 +1870,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         .catch(
                             () => []
                         ),
+                    cargarTodasLasPaginas(API.profesores, { institucion: institucionConsulta, estado: 'activo' })
+                        .catch(() => []),
                 ]);
 
             if (institucionConsulta !== institucionActiva || semanaConsulta !== (semanaInput?.value || '')) {
@@ -1874,6 +1883,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     normalizarHorario
                 );
 
+            profesoresCache = profesores;
             gradosCache =
                 grados;
 
@@ -1897,6 +1907,7 @@ document.addEventListener('DOMContentLoaded', () => {
             horariosCache =
                 [];
 
+            profesoresCache = [];
             gradosCache =
                 [];
 
@@ -2083,8 +2094,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function cargarFiltros(
         bloques
     ) {
-        const profesores =
-            new Map();
+        const profesores = new Map(profesoresCache.map(profesor => [
+            String(profesor.id), { id: profesor.id, texto: nombreProfesor(profesor) },
+        ]));
 
         const aulas = new Map(vistaActual === 'aula'
             ? catalogoAulas.map(aula => [String(aula.id), { id: aula.id, texto: nombreAula(aula) }])
@@ -2614,7 +2626,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const mapa =
             new Map();
 
-        grupo.bloques.forEach(
+        const bloques = grupo.bloques.length || !grupo.grado
+            ? grupo.bloques
+            : [{ grado: grupo.grado, turno: grupo.grado.turno || 'mañana' }];
+        bloques.forEach(
             (bloque) => {
                 recesosParaBloque(
                     bloque
@@ -4361,7 +4376,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
         const eliminar =
-            puedeEditarHorario() && !semanaInput?.value
+            puedeArrastrar() && !bloque.recuperacion_id
                 ? `
                     <button
                         type="button"
@@ -4372,7 +4387,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             bloque.id
                         )}"
                         draggable="false"
-                        title="Eliminar clase"
+                        title="Eliminar clase del horario semanal" aria-label="Eliminar clase del horario semanal"
                     >
                         <svg
                             width="13"
@@ -4540,10 +4555,11 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         }
 
-        const nivel = grupo?.bloques?.[0]?.grado?.nivel;
+        const nivel = grupo.grado?.nivel || grupo.bloques[0]?.grado?.nivel;
         let referencias = grupo?.tipo === 'grado' ? window.preferenciasHorario?.find(p => p.nivel === nivel)?.horas_referencia : [];
         if (grupo?.tipo === 'profesor') referencias = window.referenciasProfesores?.[grupo.id] || [];
         if (['grado', 'profesor'].includes(grupo?.tipo) && !referencias?.length) {
+            if (!grupo.bloques.length) return '';
             const intervalos = grupo.bloques.map(b => ({inicio: aMinutos(b.hora_inicio), fin: aMinutos(b.hora_fin)}));
             const limites = [...new Set(intervalos.flatMap(b => [b.inicio, b.fin]))].sort((a, b) => a - b);
             referencias = limites.slice(0, -1).flatMap((inicio, indice) => {
@@ -4760,7 +4776,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 "
             >
                 ${
-                    bloquesDia.length
+                    bloquesDia.length || !grupo.bloques.length
                         ? ''
                         : `
                             <span
@@ -4927,8 +4943,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         </span>
 
-                        ${puedeEditarHorario() && getAgrupaPor() === 'grado' ? `<button type="button" class="horario-export-btn" data-reorganizar aria-pressed="${reorganizando}">${reorganizando ? 'Terminar reorganización' : 'Reorganizar horario'}</button>` : ''}
-                        ${puedeEditarHorario() && grupo.bloques.length ? `<button type="button" class="horario-export-btn" data-recuperar-grupo="${esc(grupo.clave)}">Reprogramar clase</button>` : ''}
+                        ${reorganizando ? `<button type="button" class="horario-export-btn" data-terminar-reorganizacion>Terminar reorganización</button>` : ''}
+                        ${puedeEditarHorario() && getAgrupaPor() === 'grado' && !reorganizando && grupo.bloques.length ? `<button type="button" class="horario-export-btn" data-reorganizar>Reorganizar horario</button>` : ''}
+                        ${puedeEditarHorario() && !reorganizando && grupo.bloques.length ? `<button type="button" class="horario-export-btn" data-recuperar-grupo="${esc(grupo.clave)}">Reprogramar clase</button>` : ''}
+                        ${grupo.bloques.length || grupo.tipo === 'aula' ? `
                         <button
                             type="button"
                             class="
@@ -4971,6 +4989,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         >
                             PDF
                         </button>
+                        ` : ''}
                     </div>
                 </div>
 
@@ -5002,7 +5021,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 "
                             >
                                 Hora
-                                ${usaFilas ? `<button type="button" class="editar-horas-visuales" data-editar-profesor="${grupo.tipo === 'profesor' ? esc(grupo.id) : ''}" data-editar-nombre="${esc(grupo.nombre)}" data-editar-horas-nivel="${esc(grupo.bloques[0]?.grado?.nivel || '')}" data-editar-horas-rangos="${esc(JSON.stringify([...new Set(grupo.bloques.map(b => `${horaCortaReferencia(b.hora_inicio)} - ${horaCortaReferencia(b.hora_fin)}`))].sort()))}">Editar</button>` : ''}
+                                ${usaFilas ? `<button type="button" class="editar-horas-visuales" data-editar-profesor="${grupo.tipo === 'profesor' ? esc(grupo.id) : ''}" data-editar-nombre="${esc(grupo.nombre)}" data-editar-horas-nivel="${esc(grupo.grado?.nivel || grupo.bloques[0]?.grado?.nivel || '')}" data-editar-horas-rangos="${esc(JSON.stringify([...new Set(grupo.bloques.map(b => `${horaCortaReferencia(b.hora_inicio)} - ${horaCortaReferencia(b.hora_fin)}`))].sort()))}">Editar</button>` : ''}
                             </div>
 
                             ${headers}
@@ -5064,13 +5083,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         actualizarTituloVista();
 
-        const aulaSeleccionada = vistaActual === 'aula' && catalogoAulas.find(aula =>
-            String(aula.id) === filtroAula?.value
-        );
+        const catalogos = {
+            profesor: [profesoresCache, filtroProfesor, nombreProfesor, 'prof'],
+            grado: [gradosCache.filter(gradoEsDeInstitucionActiva), filtroGrado, nombreGrado, 'grado'],
+            aula: [catalogoAulas, filtroAula, nombreAula, 'aula'],
+        };
+        const [catalogo, filtro, nombre, prefijo] = catalogos[vistaActual] || [];
+        const seleccionado = catalogo?.find(item => String(item.id) === filtro?.value);
 
-        if (
-            !filtrados.length && !aulaSeleccionada
-        ) {
+        if (!filtrados.length && !seleccionado) {
             gruposVisibles =
                 [];
 
@@ -5107,6 +5128,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             No existen clases que coincidan
                             con los filtros seleccionados.
                         </p>
+                        ${reorganizando ? `<button type="button" class="horario-export-btn mt-3" data-terminar-reorganizacion>Terminar reorganización</button>` : ''}
                     </div>
                 `;
 
@@ -5118,11 +5140,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 filtrados
             );
 
-        if (!gruposVisibles.length && aulaSeleccionada) {
-            const { id } = aulaSeleccionada;
-            gruposVisibles = [{ id, clave: `aula-${id}`, tipo: 'aula', nombre: nombreAula(aulaSeleccionada), bloques: [] }];
+        if (!gruposVisibles.length && seleccionado) {
+            gruposVisibles = [{
+                id: seleccionado.id,
+                clave: `${prefijo}-${seleccionado.id}`,
+                tipo: vistaActual,
+                nombre: nombre(seleccionado),
+                grado: vistaActual === 'grado' ? seleccionado : null,
+                bloques: [],
+            }];
         }
-
         contenedor.innerHTML =
             gruposVisibles
                 .map(
@@ -5257,6 +5284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
 
     async function eliminarHorarioSeleccionado() {
+        if (!puedeArrastrar() || confirmEliminarHorario?.disabled) return;
         if (
             horarioAEliminarId ===
             null
@@ -6713,6 +6741,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 event.stopPropagation();
 
+                if (!puedeArrastrar()) return;
                 abrirModalEliminarHorario(
                     botonEliminar
                         .dataset
@@ -6840,6 +6869,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tab.addEventListener(
                 'click',
                 () => {
+                    if (guardandoMovimiento || confirmEliminarHorario?.disabled || institucionActiva === tab.dataset.institucion) return;
                     institucionActiva =
                         tab
                             .dataset
@@ -6869,7 +6899,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
                     catalogoAulas = [];
-                    cargarDatos();
+                    if (reorganizando) cambiarReorganizacion(false);
+                    else cargarDatos();
                     if (vistaActual === 'aula') void cargarCatalogoAulas();
                 }
             )
@@ -6884,10 +6915,13 @@ document.addEventListener('DOMContentLoaded', () => {
             boton.addEventListener(
                 'click',
                 () => {
+                    if (guardandoMovimiento || confirmEliminarHorario?.disabled) return;
                     vistaActual =
                         boton
                             .dataset
                             .vista;
+
+                    if (vistaActual !== 'grado') cambiarReorganizacion(false);
 
                     vistaBotones.forEach(
                         (item) => {

@@ -139,8 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function listar() {
         const solicitud = ++listadoVersion;
         const actual = semana.value;
-        $('semana-horario-label').textContent = actual ? 'Semana actual' : 'Edicion del horario base';
-        $('horario-habitual').textContent = actual ? 'Editar horario base' : 'Volver a consulta';
+        $('semana-horario-label').textContent = actual ? 'Semana actual' : 'Reorganización del horario semanal';
         $('horario-edicion-habitual')?.classList.toggle('hidden', Boolean(actual));
         if (!actual) { lista.replaceChildren(); return; }
         try {
@@ -182,7 +181,6 @@ document.addEventListener('DOMContentLoaded', () => {
     $('recuperacion-cancelar-volver').addEventListener('click', () => { if (!cancelando) cancelarDialog.close(); });
     cancelarDialog.addEventListener('cancel', event => { if (cancelando) event.preventDefault(); });
     semana.addEventListener('change', () => { invalidar(); listar(); window.dispatchEvent(new Event('agenda-cambiada')); });
-    $('horario-habitual').addEventListener('click', () => { semana.value = semana.value ? '' : fechaActualHorario(); semana.dispatchEvent(new Event('change')); });
     function sincronizarConsultaActual() {
         if (semana.value && semana.value !== fechaActualHorario()) {
             semana.value = fechaActualHorario();

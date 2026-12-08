@@ -695,7 +695,7 @@ test('changing weeks while loading cannot render the previous week', async () =>
     context = loadFunctions(horariosSource, ['cargarDatos'], {
         cargando: false, recargaDatosPendiente: false, institucionActiva: 'colegio', semanaInput: { value: '2026-10-19' },
         API: { horarios: 'horarios', grados: 'grados', disponibilidades: 'disponibilidades', configuraciones: 'configuraciones' },
-        horariosCache: [], gradosCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
+        horariosCache: [], gradosCache: [], profesoresCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
         cargarTodasLasPaginas: (url, params) => {
             if (url !== 'horarios') return Promise.resolve([]);
             requests.push(params.semana_inicio);
@@ -721,7 +721,7 @@ test('changing institutions during loading fetches the latest institution before
     context = loadFunctions(horariosSource, ['cargarDatos'], {
         cargando: false, recargaDatosPendiente: false, institucionActiva: 'colegio',
         API: { horarios: 'horarios', grados: 'grados', disponibilidades: 'disponibilidades', configuraciones: 'configuraciones' },
-        horariosCache: [], gradosCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
+        horariosCache: [], gradosCache: [], profesoresCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
         cargarTodasLasPaginas: (url, params) => {
             if (url !== 'horarios') return Promise.resolve([]);
             requests.push(params.institucion);

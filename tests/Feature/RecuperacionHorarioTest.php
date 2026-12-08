@@ -340,6 +340,20 @@ class RecuperacionHorarioTest extends TestCase
         $this->assertDatabaseCount('recuperaciones_horario', 0);
     }
 
+    public function test_cannot_delete_a_class_with_a_scheduled_recovery(): void
+    {
+        $id = $this->postJson('/api/recuperaciones', $this->payload())->assertCreated()->json('data.id');
+
+        $this->deleteJson('/api/horarios/'.$this->horario->id)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('recuperacion');
+
+        $this->assertDatabaseHas('horarios', ['id' => $this->horario->id]);
+        $this->assertDatabaseHas('recuperaciones_horario', [
+            'id' => $id, 'horario_id' => $this->horario->id, 'estado' => 'programada',
+        ]);
+        $this->assertDatabaseCount('historial_cambios', 1);
+    }
     public function test_related_deactivation_and_regeneration_roll_back_with_clear_validation(): void
     {
         $this->postJson('/api/recuperaciones', $this->payload())->assertCreated();

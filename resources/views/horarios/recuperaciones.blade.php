@@ -2,7 +2,6 @@
     <div class="flex flex-wrap items-end gap-3">
         <input id="horario-semana" type="hidden" value="{{ now()->format('Y-m-d') }}">
         <span id="semana-horario-label" class="text-sm font-semibold text-[#0F2749]" role="status">Semana actual</span>
-        <button id="horario-habitual" type="button" class="ml-auto rounded-md border border-slate-300 px-3 py-2 text-sm">Editar horario base</button>
     </div>
     <p id="recuperaciones-status" class="mt-2 text-sm text-emerald-700" role="status"></p>
     <div id="recuperaciones-lista" class="mt-4 overflow-x-auto"></div>
