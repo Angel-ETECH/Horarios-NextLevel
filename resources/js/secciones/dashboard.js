@@ -54,26 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
             'dashboard-subtitulo'
         );
 
-    const headerProfesores =
-        document.getElementById(
-            'header-total-profesores'
-        );
-
-    const headerCursos =
-        document.getElementById(
-            'header-total-cursos'
-        );
-
-    const headerAulas =
-        document.getElementById(
-            'header-total-aulas'
-        );
-
-    const headerHorarios =
-        document.getElementById(
-            'header-total-horarios'
-        );
-
     const totalProfesores =
         document.getElementById(
             'dashboard-total-profesores'
@@ -181,6 +161,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
+    function actualizarResumenJornada(total) {
+        if (!subtituloEl) return;
+        const resumen = document.createElement('strong');
+        resumen.className = 'font-semibold text-white';
+        resumen.textContent = total === undefined
+            ? 'La agenda de hoy no está disponible.'
+            : total
+                ? `Hoy tienes ${total} ${total === 1 ? 'clase programada' : 'clases programadas'}.`
+                : 'Hoy no hay clases programadas.';
+        const detalle = total
+            ? ' Consulta los cursos, docentes, aulas y horas en el listado de hoy.'
+            : ' Puedes revisar los horarios de la semana o gestionar las asignaciones.';
+        subtituloEl.replaceChildren(resumen, detalle);
+    }
     function normalizarTexto(valor) {
 
         return String(valor ?? '')
@@ -552,38 +546,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         if (
-            headerProfesores
-        ) {
-            headerProfesores.textContent =
-                valores.profesores;
-        }
-
-
-        if (
-            headerCursos
-        ) {
-            headerCursos.textContent =
-                valores.cursos;
-        }
-
-
-        if (
-            headerAulas
-        ) {
-            headerAulas.textContent =
-                valores.aulas;
-        }
-
-
-        if (
-            headerHorarios
-        ) {
-            headerHorarios.textContent =
-                valores.horarios;
-        }
-
-
-        if (
             totalProfesores
         ) {
             totalProfesores.textContent =
@@ -621,10 +583,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ) {
 
         [
-            headerProfesores,
-            headerCursos,
-            headerAulas,
-            headerHorarios,
             totalProfesores,
             totalCursos,
             totalAulas,
@@ -815,29 +773,6 @@ document.addEventListener('DOMContentLoaded', () => {
             obtenerDiaActualTexto();
 
 
-        if (
-            diaActual ===
-            'domingo'
-        ) {
-
-            if (
-                totalHoy
-            ) {
-                totalHoy.textContent =
-                    '0 clases programadas';
-            }
-
-
-            renderEstadoHorarios(
-                'descanso',
-                'Hoy es domingo',
-                'No hay clases programadas para el día de descanso.'
-            );
-
-            return;
-        }
-
-
         const horariosHoy =
             horariosCache
                 .filter(
@@ -868,6 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         )
                 );
 
+        actualizarResumenJornada(horariosHoy.length);
 
         if (
             totalHoy
@@ -1245,7 +1181,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (
                 !silencioso
             ) {
-
+                actualizarResumenJornada();
                 renderEstadoHorarios(
                     'error',
                     'No se pudo cargar el dashboard',

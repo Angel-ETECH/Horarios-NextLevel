@@ -30,6 +30,19 @@
     }
 
 
+    .dashboard-personajes {
+        inset-block: clamp(16px, 2vw, 26px) 0;
+        inset-inline-end: clamp(10px, 2vw, 32px);
+        mask-image: linear-gradient(to right, transparent, #000 10%, #000 92%, transparent);
+        background:
+            radial-gradient(ellipse at 51% 70%, rgba(94, 135, 219, .28), transparent 62%),
+            radial-gradient(ellipse at 69% 43%, rgba(255, 112, 129, .17), transparent 58%);
+    }
+
+    .dashboard-personajes img {
+        max-height: 19rem;
+        mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
+    }
     .dashboard-card {
         border: 1px solid rgba(27,58,107,.08);
         box-shadow: 0 6px 24px rgba(15,39,73,.055);
@@ -87,249 +100,39 @@
     ========================================================== --}}
 
     <section
-        class="relative overflow-hidden rounded-3xl p-5 sm:p-6 md:p-8"
-        style="
-            background:
-                linear-gradient(
-                    135deg,
-                    #0F2749 0%,
-                    #1B3A6B 55%,
-                    #8D0707 100%
-                );
-
-            box-shadow:
-                0 20px 55px rgba(15,39,73,.20);
-        "
+        class="relative overflow-hidden rounded-3xl p-5 text-white shadow-xl sm:p-8"
+        style="background: radial-gradient(ellipse at 92% 14%, #70243b, transparent 49%), radial-gradient(ellipse at 48% 100%, #1b3b74, transparent 65%), #101e3e;"
     >
-
-        {{-- DECORACIÓN --}}
-        <div
-            class="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full"
-            style="
-                background:
-                    radial-gradient(
-                        circle,
-                        rgba(219,8,8,.30),
-                        transparent 68%
-                    );
-            "
-        ></div>
-
-
-        <div
-            class="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full"
-            style="
-                background:
-                    radial-gradient(
-                        circle,
-                        rgba(255,255,255,.12),
-                        transparent 70%
-                    );
-            "
-        ></div>
-
-
-        <div
-            class="pointer-events-none absolute inset-0 opacity-[0.035]"
-            style="
-                background-image:
-                    linear-gradient(
-                        rgba(255,255,255,.35) 1px,
-                        transparent 1px
-                    ),
-                    linear-gradient(
-                        90deg,
-                        rgba(255,255,255,.35) 1px,
-                        transparent 1px
-                    );
-
-                background-size:
-                    42px 42px;
-            "
-        ></div>
-
-
-        <div
-            class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
-        >
-
-            <div>
-
-                <div class="mb-3 flex items-center gap-3">
-
-                    <div
-                        class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 backdrop-blur-sm"
-                    >
-
-                        <svg
-                            class="h-5 w-5 text-white"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M22 10v6"/>
-                            <path d="M2 10l10-5 10 5-10 5z"/>
-                            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                        </svg>
-
-                    </div>
-
-
-                    <span
-                        class="text-xs font-bold uppercase tracking-[0.18em] text-white/55"
-                    >
-                        Panel académico
-                    </span>
-
-                </div>
-
-
-                <h1
-                    class="text-2xl font-extrabold tracking-tight text-white md:text-4xl"
-                >
-                    <span
-                        id="dashboard-saludo"
-                    >
-                        Bienvenido a
-                    </span>
-
-                    <span
-                        style="color:#FF7373;"
-                    >
-                        Next Level
-                    </span>
-                </h1>
-
-
-                <p
-                    id="dashboard-subtitulo"
-                    class="mt-2 max-w-xl text-sm leading-6 text-white/65 md:text-base"
-                >
-                    Administra profesores, cursos, aulas y horarios
-                    desde un solo lugar.
-                </p>
-
+        <div class="relative z-10 min-w-0 lg:max-w-[56%]">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                <span class="border-l-2 border-red-400 pl-2 font-bold text-white">Next Level School</span>
+                <div id="dashboard-fecha" class="inline-flex items-center gap-1.5 text-slate-300"></div>
             </div>
-
-
-            {{-- FECHA --}}
-            <div
-                id="dashboard-fecha"
-                class="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-sm"
+            <h1 class="mt-4 text-balance break-words text-3xl font-extrabold leading-tight md:text-4xl">
+                <span id="dashboard-saludo">Bienvenido</span>
+            </h1>
+            <p id="dashboard-subtitulo" class="mt-2.5 max-w-lg text-pretty text-sm leading-6 text-slate-200 md:text-base">
+                Aquí puedes revisar la jornada académica, consultar los horarios y gestionar las asignaciones.
+            </p>
+            <nav aria-label="Accesos del panel" class="mt-5 flex flex-wrap gap-2">
+                <a href="{{ route('asignaciones.index') }}" class="rounded-full bg-red-700 px-4 py-2.5 text-sm font-bold hover:bg-red-800">
+                    Ir a asignaciones
+                </a>
+                <a href="{{ route('horarios.index') }}" class="rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">
+                    Ver horarios
+                </a>
+            </nav>
+        </div>
+        <picture class="dashboard-personajes pointer-events-none absolute hidden w-[44%] max-w-lg lg:flex lg:items-end lg:justify-center">
+            <source media="(min-width: 1024px)" srcset="{{ asset('images/personajes-next-level.webp') }}">
+            <img
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                alt=""
+                width="960"
+                height="640"
+                class="h-full w-full object-contain object-bottom"
             >
-
-                <svg
-                    class="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <rect
-                        x="3"
-                        y="4"
-                        width="18"
-                        height="18"
-                        rx="2"
-                    />
-
-                    <path
-                        d="M3 10h18M8 2v4M16 2v4"
-                    />
-                </svg>
-
-                Cargando fecha...
-
-            </div>
-
-        </div>
-
-
-
-        {{-- =====================================================
-             MINI ESTADÍSTICAS
-        ====================================================== --}}
-
-        <div
-            class="relative z-10 mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:gap-4 sm:pt-6 md:grid-cols-4"
-        >
-
-            <div>
-
-                <p
-                    class="text-[10px] font-bold uppercase tracking-wider text-white/40"
-                >
-                    Profesores
-                </p>
-
-                <p
-                    id="header-total-profesores"
-                    class="mt-1 text-xl font-extrabold text-white"
-                >
-                    0
-                </p>
-
-            </div>
-
-
-            <div>
-
-                <p
-                    class="text-[10px] font-bold uppercase tracking-wider text-white/40"
-                >
-                    Cursos
-                </p>
-
-                <p
-                    id="header-total-cursos"
-                    class="mt-1 text-xl font-extrabold text-white"
-                >
-                    0
-                </p>
-
-            </div>
-
-
-            <div>
-
-                <p
-                    class="text-[10px] font-bold uppercase tracking-wider text-white/40"
-                >
-                    Aulas
-                </p>
-
-                <p
-                    id="header-total-aulas"
-                    class="mt-1 text-xl font-extrabold text-white"
-                >
-                    0
-                </p>
-
-            </div>
-
-
-            <div>
-
-                <p
-                    class="text-[10px] font-bold uppercase tracking-wider text-white/40"
-                >
-                    Clases programadas
-                </p>
-
-                <p
-                    id="header-total-horarios"
-                    class="mt-1 text-xl font-extrabold text-white"
-                >
-                    0
-                </p>
-
-            </div>
-
-        </div>
-
+        </picture>
     </section>
 
 
