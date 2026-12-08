@@ -63,6 +63,7 @@
 
 
 <body class="invisible bg-slate-100 text-slate-800">
+@include('layouts.carga-pagina')
 
 
 <div class="min-h-screen">

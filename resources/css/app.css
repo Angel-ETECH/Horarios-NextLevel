@@ -82,8 +82,11 @@ input[data-codigo-automatico]:disabled {
 .aviso-sistema footer { padding: 14px 24px; border-top: 1px solid #e8eef5; background: #f8fafd; }
 .aviso-sistema button { min-height: 42px; cursor: pointer; }
 .aviso-sistema button:hover { filter: brightness(.94); }
-.aviso-carga { position: fixed; z-index: 100; inset: auto 20px 20px auto; width: min(345px, calc(100vw - 40px)); display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid #dbe6f3; background: #fff; color: #102948; box-shadow: 0 12px 45px #10294833; }
-.aviso-carga strong { font-size: 15px; }
+.aviso-carga { position: fixed; z-index: 100; pointer-events: none; inset: auto 20px 20px auto; width: min(345px, calc(100vw - 40px)); display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; border: 1px solid #dbe6f3; background: #fff; color: #102948; box-shadow: 0 12px 45px #10294833; }
+/* El mensaje de la acción tiene prioridad en la esquina de avisos. */
+body:has(:is(#horario-mensaje, #profesor-toast, #curso-toast, #historial-toast):not(.hidden)) .aviso-carga {
+    display: none;
+}.aviso-carga strong { font-size: 15px; }
 .aviso-carga p { margin-top: 3px; font-size: 13px; color: #526681; }
 .aviso-carga-logo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
 .aviso-carga-logo img { width: 26px; height: 26px; object-fit: contain; }

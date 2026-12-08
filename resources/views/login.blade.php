@@ -50,6 +50,7 @@
             );
     "
 >
+@include('layouts.carga-pagina')
 
 
     <div class="relative min-h-screen overflow-hidden">
@@ -1490,6 +1491,7 @@
 
                 const submitButton = form.querySelector('button[type="submit"]');
                 const textoOriginal = activarCarga(submitButton, 'Ingresando...');
+                document.dispatchEvent(new CustomEvent('carga-pagina:mostrar', { detail: 'Ingresando al sistema…' }));
 
 
                 try {
@@ -1521,6 +1523,7 @@
 
                 } catch (error) {
 
+                    document.dispatchEvent(new Event('carga-pagina:ocultar'));
                     mostrarMensaje(
                         obtenerMensajeError(error, 'No se pudo iniciar sesión.'),
                         'error'
