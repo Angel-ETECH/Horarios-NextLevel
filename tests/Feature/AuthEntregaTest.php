@@ -37,6 +37,33 @@ class AuthEntregaTest extends TestCase
         }
     }
 
+    public function test_el_principal_gestiona_cuentas_y_puede_transferir_el_rol(): void
+    {
+        $principal = User::factory()->create(['email' => 'admin@nextlevel.com', 'password' => 'clave-segura']);
+        (require database_path('migrations/2026_12_08_000002_add_administrador_principal_to_users.php'))->up();
+        $destino = User::factory()->create();
+        $this->actingAs($destino, 'sanctum')->getJson('/api/administradores')->assertForbidden();
+        $this->actingAs($principal->fresh(), 'sanctum')->getJson('/api/administradores')
+            ->assertOk()->assertJsonPath('data.0.administrador_principal', true);
+        $this->postJson('/api/administradores', [
+            'name' => 'Nueva cuenta', 'email' => 'nueva@example.test', 'password' => 'otra-clave-segura',
+        ])->assertCreated();
+        $nueva = User::whereEmail('nueva@example.test')->firstOrFail();
+        $this->putJson('/api/administradores/'.$nueva->id, ['name' => 'Nombre actualizado', 'email' => $nueva->email])->assertNoContent();
+        $this->assertSame('Nombre actualizado', $nueva->fresh()->name);
+        $this->deleteJson('/api/administradores/'.$principal->id)->assertUnprocessable();
+        $this->deleteJson('/api/administradores/'.$nueva->id)->assertNoContent();
+        $this->assertModelMissing($nueva);
+
+        $ruta = '/api/administradores/'.$destino->id.'/transferir';
+        $this->postJson($ruta, ['password' => 'incorrecta'])->assertUnprocessable();
+        $this->postJson($ruta, ['password' => 'clave-segura'])->assertNoContent();
+        $this->assertNull($principal->fresh()->administrador_principal);
+        $this->assertTrue($destino->fresh()->administrador_principal);
+        $this->getJson('/api/administradores')->assertForbidden();
+        $this->actingAs($destino->fresh(), 'sanctum')->getJson('/api/administradores')->assertOk();
+    }
+
     public function test_auth_database_is_isolated_in_memory_sqlite(): void
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());

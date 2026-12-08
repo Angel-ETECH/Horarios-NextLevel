@@ -12,7 +12,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Admin por defecto
-        User::updateOrCreate(
+        $principal = User::firstOrCreate(
             ['email' => 'admin@nextlevel.com'],
             [
                 'name' => 'Administrador',
@@ -20,6 +20,10 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('admin123'),
             ]
         );
+
+        if ($principal->wasRecentlyCreated && !User::where('administrador_principal', true)->exists()) {
+            $principal->forceFill(['administrador_principal' => true])->save();
+        }
 
         // Admin de prueba
         User::updateOrCreate(
