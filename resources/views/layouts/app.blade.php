@@ -240,7 +240,7 @@
                 </svg>
 
                 <span class="font-medium">
-                    Dashboard
+                    Inicio
                 </span>
 
             </a>
@@ -554,6 +554,17 @@
             </a>
 
 
+            <a href="{{ route('administradores.pagina') }}" data-enlace-administradores hidden
+                class="sidebar-link mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 transition
+                    {{ request()->routeIs('administradores.pagina') ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
+                @if(request()->routeIs('administradores.pagina')) aria-current="page" @endif>
+                <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m12 22 6-4a4 4 0 0 0 2-3.5V6l-8-4-8 4v8.5A4 4 0 0 0 6 18l6 4Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                Administradores
+            </a>
+
             {{-- ESPACIO FINAL PARA QUE NUNCA QUEDE PEGADO --}}
             <div class="h-3"></div>
 
@@ -681,6 +692,7 @@
          CONTENIDO PRINCIPAL
     ========================================================== --}}
     <div
+        id="contenido-panel"
         class="
             min-h-screen
             lg:ml-72
@@ -715,6 +727,8 @@
                         hover:bg-slate-100
                     "
                     aria-label="Abrir menú"
+                    aria-controls="sidebar"
+                    aria-expanded="false"
                 >
 
                     <svg

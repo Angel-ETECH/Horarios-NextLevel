@@ -1774,7 +1774,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function mostrarEstado(
         valido,
         mensaje,
-        tipo = null
+        tipo = null,
+        destino = null
     ) {
 
         if (!estadoAsignacion) {
@@ -1822,6 +1823,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${escaparHTML(mensaje)}
             </div>
         `;
+        if (destino) {
+            const enlace = document.createElement('a');
+            enlace.href = destino;
+            enlace.className = 'mt-2 inline-flex min-h-8 items-center font-semibold underline underline-offset-4';
+            enlace.textContent = 'Ver horario del grado';
+            estadoAsignacion.firstElementChild.append(document.createElement('br'), enlace);
+        }
+
     }
 
 
@@ -3324,7 +3333,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 .find(select => select.selectedOptions?.[0]?.dataset.noDisponible === '1');
 
             if (noDisponible) {
-                avisar('La seleccion original no esta disponible. Selecciona un profesor, curso, grado y aula vigentes antes de activar la asignacion.');
+                avisar('Hay datos de esta asignación que ya no están disponibles. Sustituye los que aparecen como «No disponible» para guardar la asignación como activa.');
                 return false;
             }
         }
@@ -3342,7 +3351,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ) {
 
             avisar(
-                'Las horas asignadas deben ser un número entero entre 1 y 40.'
+                'Ingresa entre 1 y 40 clases por semana.'
             );
 
             return false;
@@ -3432,7 +3441,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
+    const tituloFormulario = document.getElementById('nueva-asignacion');
+    const textoLimpiar = document.getElementById('limpiar-asignacion-texto');
+
     function limpiarFormulario() {
+        tituloFormulario.textContent = 'Nueva asignación';
+        textoLimpiar.textContent = 'Limpiar formulario';
         programacionManual.limpiar();
         ++consultaDisponibilidad;
         ++consultaRecesos;
@@ -3598,50 +3612,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
 
-            mostrarEstado(
-                !avisoGeneracion,
-                avisoGeneracion || mensaje,
-                avisoGeneracion
-                    ? 'warning'
-                    : null
-            );
-
-
-            const eraEdicion =
-                Boolean(
-                    asignacionEditandoId
-                );
-
+            const enlaceHorario = new URL(estadoAsignacion.dataset.horariosUrl, window.location.origin);
+            enlaceHorario.searchParams.set('institucion', payload.institucion);
+            enlaceHorario.searchParams.set('grado', payload.grado_id);
+            enlaceHorario.hash = 'horarios-render-container';
 
             limpiarFormulario();
-
-
-            /*
-             * limpiarFormulario oculta el mensaje,
-             * por eso lo mostramos de nuevo.
-             */
-
-            mostrarEstado(
-                !avisoGeneracion,
-                avisoGeneracion || mensaje,
-                avisoGeneracion
-                    ? 'warning'
-                    : null
-            );
-
-
+            mostrarEstado(!avisoGeneracion, avisoGeneracion || mensaje, avisoGeneracion ? 'warning' : null,
+                payload.activo ? enlaceHorario.href : null);
+            estadoAsignacion.focus();
             await cargarAsignaciones();
-
-
-            avisar(
-                avisoGeneracion ||
-                (
-                    eraEdicion
-                        ? 'Asignación actualizada correctamente.'
-                        : 'Asignación creada correctamente.'
-                ), avisoGeneracion ? 'advertencia' : 'exito'
-            );
-
 
         } catch (error) {
 
@@ -3661,7 +3641,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
 
-            avisar(mensaje, 'error');
+            estadoAsignacion?.focus();
 
 
         } finally {
@@ -3797,10 +3777,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
 
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
+        tituloFormulario.textContent = 'Editar asignación';
+        textoLimpiar.textContent = 'Cancelar edición';
+        tituloFormulario.focus();
     }
 
 

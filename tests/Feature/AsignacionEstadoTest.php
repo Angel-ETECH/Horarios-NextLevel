@@ -661,6 +661,21 @@ class AsignacionEstadoTest extends TestCase
         $this->assertCount(1, Storage::disk('public')->files('exports'));
     }
 
+    public function test_saved_exports_in_the_same_second_have_distinct_files(): void
+    {
+        $this->freezeTime();
+        $this->createHorario();
+        Storage::fake('public');
+        $service = $this->app->make(ExportService::class);
+        $data = $service->prepareData([]);
+
+        $primero = $service->toExcel($data, 'Primer horario');
+        $segundo = $service->toExcel($data, 'Segundo horario');
+
+        $this->assertNotSame($primero, $segundo);
+        $this->assertCount(2, Storage::disk('public')->files('exports'));
+    }
+
     public function test_export_headers_and_teacher_labels_match_the_selected_consultation(): void
     {
         $this->createHorario();

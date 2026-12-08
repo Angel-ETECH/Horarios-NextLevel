@@ -564,66 +564,8 @@
             </h1>
 
             <p class="mt-1 text-sm text-slate-500">
-                Asigna profesores a cursos y grados según su carga horaria.
+                Elige quién dictará el curso y cuándo se programarán sus clases.
             </p>
-
-        </div>
-
-    </div>
-
-
-    {{-- =========================================================
-         INFORMACIÓN
-    ========================================================== --}}
-
-    <div
-        class="
-            rounded-2xl
-            border border-blue-200
-            bg-blue-50
-            p-4
-        "
-    >
-
-        <div class="flex items-start gap-3">
-
-            <div
-                class="
-                    flex h-9 w-9
-                    shrink-0
-                    items-center justify-center
-                    rounded-xl
-                    bg-blue-100
-                    text-blue-700
-                "
-            >
-
-                <svg
-                    class="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <circle cx="12" cy="12" r="9"/>
-                    <path d="M12 11v5"/>
-                    <path d="M12 8h.01"/>
-                </svg>
-
-            </div>
-
-            <div>
-
-                <p class="text-sm font-semibold text-slate-800">
-                    Asignación académica
-                </p>
-
-                <p class="mt-1 text-xs leading-5 text-slate-600">
-                    Define qué profesor estará asociado a un curso y grado,
-                    cuántas horas tendrá asignadas y cuál será su rol.
-                </p>
-
-            </div>
 
         </div>
 
@@ -647,7 +589,7 @@
 
         <div
             class="
-                flex items-center gap-3
+                flex flex-wrap items-center gap-3 sm:flex-nowrap
                 rounded-t-2xl
                 border-b border-slate-200
                 px-5 py-4
@@ -686,21 +628,25 @@
 
             </div>
 
-            <div>
+            <div class="min-w-0 flex-1">
 
                 <h2
-                    class="font-bold"
+                    id="nueva-asignacion" tabindex="-1"
+                    class="scroll-mt-4 font-bold"
                     style="color:#0F2749;"
                 >
                     Nueva asignación
                 </h2>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Completa los datos académicos de la asignación.
+                    Elige el profesor y la institución para ver los cursos, grados y aulas disponibles.
                 </p>
 
             </div>
 
+            <a href="#asignaciones-actuales" class="min-h-10 rounded-md px-2 py-2 text-sm font-semibold text-[#1B3A6B] underline-offset-4 hover:underline">
+                Ver asignaciones
+            </a>
         </div>
 
 
@@ -714,7 +660,7 @@
                 gap-x-5 gap-y-5
                 p-5
                 md:grid-cols-2
-                xl:grid-cols-4
+                xl:grid-cols-3 2xl:grid-cols-4
             "
         >
 
@@ -948,7 +894,7 @@
                     "
                     style="color:#0F2749;"
                 >
-                    Horas asignadas
+                    Clases por semana
                     <span class="text-red-600">*</span>
                 </label>
 
@@ -1001,13 +947,16 @@
                 </div>
 
                 <p class="mt-1.5 text-xs text-slate-500">
-                    Entre 1 y 40 horas lectivas (bloques del horario del grado).
+                    De 1 a 40. Cada clase dura lo indicado en el curso.
                 </p>
 
+            </div>
+
+            <div class="col-span-full grid gap-3 md:grid-cols-2">
                 <div
                     id="asignacion-disponibilidad-resumen"
+                    role="status"
                     class="
-                        mt-3
                         rounded-xl
                         border
                         border-slate-200
@@ -1021,11 +970,10 @@
                 >
                     Selecciona profesor e institución para ver sus horas disponibles.
                 </div>
-
                 <div
                     id="asignacion-recesos-resumen"
+                    role="status"
                     class="
-                        mt-2
                         rounded-xl
                         border
                         border-slate-200
@@ -1037,19 +985,24 @@
                         text-slate-600
                     "
                 >
-                    Selecciona grado e institución para validar recesos.
+                    Elige el grado para conocer sus recesos.
                 </div>
-
             </div>
 
-
             <div id="asignacion-programacion" class="col-span-full rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p class="text-sm font-semibold text-[#0F2749]">¿Cómo deseas programar las clases?</p>
-                <div class="mt-3 flex flex-wrap gap-5 text-sm">
-                    <label class="flex items-center gap-2"><input type="radio" name="modo-programacion" value="automatico" checked> Distribución automática</label>
-                    <label class="flex items-center gap-2"><input type="radio" name="modo-programacion" value="manual"> Elegir día y horario</label>
-                </div>
-                <p class="mt-2 text-xs text-slate-500">Cada hora lectiva corresponde a un bloque con su duración indicada. Los recesos no se pueden seleccionar.</p>
+                <fieldset>
+                    <legend class="text-sm font-semibold text-[#0F2749]">Programación de clases</legend>
+                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50">
+                            <input class="mt-1 accent-[#1B3A6B]" type="radio" name="modo-programacion" value="automatico" checked>
+                            <span><strong class="block text-sm text-[#0F2749]">Programar automáticamente</strong><span class="block text-xs leading-5 text-slate-600">El sistema busca espacios disponibles.</span></span>
+                        </label>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50">
+                            <input class="mt-1 accent-[#1B3A6B]" type="radio" name="modo-programacion" value="manual">
+                            <span><strong class="block text-sm text-[#0F2749]">Elegir días y horas</strong><span class="block text-xs leading-5 text-slate-600">Tú eliges entre los bloques disponibles.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
                 <div data-panel-manual hidden>
                     <div class="my-3 flex flex-wrap items-center justify-between gap-3">
                         <p data-resumen-manual class="text-sm text-slate-600" aria-live="polite"></p>
@@ -1221,7 +1174,7 @@
         ====================================================== --}}
 
         <div
-            id="estado-asignacion"
+            id="estado-asignacion" tabindex="-1" role="status" data-horarios-url="{{ route('horarios.index') }}"
             class="
                 hidden
                 border-t border-slate-200
@@ -1284,7 +1237,7 @@
                     <path d="M9 7V4h6v3"/>
                 </svg>
 
-                Limpiar
+                <span id="limpiar-asignacion-texto">Limpiar formulario</span>
 
             </button>
 
@@ -1363,13 +1316,14 @@
 
                 <h2
                     class="font-bold"
+                    id="asignaciones-actuales"
                     style="color:#0F2749;"
                 >
                     Asignaciones actuales
                 </h2>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Profesores asociados a cursos y grados.
+                    Busca una asignación para editarla o cambiar su estado.
                 </p>
 
             </div>

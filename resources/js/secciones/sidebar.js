@@ -1,106 +1,50 @@
 document.addEventListener('DOMContentLoaded', () => {
-
     const sidebar = document.getElementById('sidebar');
+    const contenido = document.getElementById('contenido-panel');
+    const abrir = document.getElementById('open-sidebar');
+    const cerrar = document.getElementById('close-sidebar');
     const overlay = document.getElementById('sidebar-overlay');
 
-    const openButton = document.getElementById('open-sidebar');
-    const closeButton = document.getElementById('close-sidebar');
+    if (!sidebar || !contenido || !abrir || !cerrar || !overlay) return;
 
-    const sidebarLinks = document.querySelectorAll('.sidebar-link');
+    const escritorio = window.matchMedia('(min-width: 1024px)');
+    let abierto = false;
 
-
-    if (!sidebar) {
-        return;
+    function actualizar() {
+        const visible = escritorio.matches || abierto;
+        sidebar.classList.toggle('-translate-x-full', !visible);
+        sidebar.inert = !visible;
+        overlay.classList.toggle('hidden', !abierto);
+        contenido.inert = abierto;
+        abrir.setAttribute('aria-expanded', String(abierto));
     }
 
-
-    function openSidebar() {
-
-        sidebar.classList.remove('-translate-x-full');
-
-        if (overlay) {
-            overlay.classList.remove('hidden');
-        }
-
+    function cerrarMenu(devolverFoco = true) {
+        if (!abierto) return;
+        abierto = false;
+        actualizar();
+        if (devolverFoco) abrir.focus();
     }
 
-
-    function closeSidebar() {
-
-        sidebar.classList.add('-translate-x-full');
-
-        if (overlay) {
-            overlay.classList.add('hidden');
-        }
-
-    }
-
-
-    if (openButton) {
-
-        openButton.addEventListener(
-            'click',
-            openSidebar
-        );
-
-    }
-
-
-    if (closeButton) {
-
-        closeButton.addEventListener(
-            'click',
-            closeSidebar
-        );
-
-    }
-
-
-    if (overlay) {
-
-        overlay.addEventListener(
-            'click',
-            closeSidebar
-        );
-
-    }
-
-
-    sidebarLinks.forEach((link) => {
-
-        link.addEventListener('click', () => {
-
-            if (window.innerWidth < 1024) {
-
-                closeSidebar();
-
-            }
-
-        });
-
+    abrir.addEventListener('click', () => {
+        if (escritorio.matches) return;
+        abierto = true;
+        actualizar();
+        cerrar.focus();
     });
-
-
-    window.addEventListener('resize', () => {
-
-        if (window.innerWidth >= 1024) {
-
-            sidebar.classList.remove(
-                '-translate-x-full'
-            );
-
-            if (overlay) {
-                overlay.classList.add('hidden');
-            }
-
-        } else {
-
-            sidebar.classList.add(
-                '-translate-x-full'
-            );
-
-        }
-
+    cerrar.addEventListener('click', () => cerrarMenu());
+    overlay.addEventListener('click', () => cerrarMenu());
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && abierto) cerrarMenu();
     });
-
+    sidebar.addEventListener('click', event => {
+        if (event.target.closest('.sidebar-link') && abierto) cerrarMenu();
+    });
+    escritorio.addEventListener('change', () => {
+        const focoEnMenu = sidebar.contains(document.activeElement);
+        abierto = false;
+        actualizar();
+        if (!escritorio.matches && focoEnMenu) abrir.focus();
+    });
+    actualizar();
 });

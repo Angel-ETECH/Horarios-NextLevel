@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { iniciarAdministradores } from './secciones/administradores';
 import { instalarIndicadorCarga } from './avisos';
 
 axios.defaults.timeout = 60000;
@@ -531,6 +532,17 @@ document.addEventListener(
         protegerNavegacion();
 
         actualizarUsuarioEnInterfaz();
+        if (obtenerTokenSesion()) {
+            iniciarAdministradores(window.axios);
+
+            const destino = new URL(window.location.href);
+            const agregar = document.querySelector('[data-abrir-al-llegar]');
+            if (agregar && destino.searchParams.get('accion') === 'agregar') {
+                destino.searchParams.delete('accion');
+                history.replaceState(history.state, '', destino);
+                agregar.click();
+            }
+        }
 
 
         // =================================================

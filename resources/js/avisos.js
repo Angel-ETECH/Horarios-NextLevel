@@ -53,16 +53,18 @@ export function instalarIndicadorCarga(cliente) {
     let indicador;
     let demora;
     let huboError = false;
+    let cambioGuardado = false;
 
     function ocultar(config, fallo = false) {
         if (!pendientes.delete(config)) return;
         huboError ||= fallo;
+        cambioGuardado ||= !fallo && ['post', 'put', 'patch', 'delete'].includes(config.method);
         if (pendientes.size) return;
         clearTimeout(demora);
         const terminado = indicador;
         indicador = null;
         if (!terminado) return;
-        if (huboError) {
+        if (huboError || !cambioGuardado) {
             terminado.remove();
             return;
         }
@@ -80,6 +82,7 @@ export function instalarIndicadorCarga(cliente) {
     cliente.interceptors.request.use(config => {
         if (!pendientes.size) {
             huboError = false;
+            cambioGuardado = false;
             document.querySelector('.aviso-carga-listo')?.remove();
             demora = setTimeout(() => {
                 indicador = document.createElement('aside');

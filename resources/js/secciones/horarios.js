@@ -1,3 +1,4 @@
+import { referenciasDelNivel } from '../preferencias-horario';
 import { controlHorasLibres } from '../horas-libres-aula';
 import { fechaActualHorario } from '../calendario-actual';
 import { confirmar } from '../avisos.js';
@@ -60,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         semanaInput.value = activa ? '' : fechaActualHorario();
         semanaInput.dispatchEvent(new Event('change'));
         mostrarMensaje(activa
-            ? 'Arrastra una clase para moverla o usa la papelera para quitarla del horario semanal.'
+            ? 'Arrastra una clase a un espacio libre para moverla o sobre otra clase para intercambiarlas. Usa la papelera para quitar un bloque.'
             : 'Reorganización finalizada.');
     }
 
@@ -223,13 +224,6 @@ document.addEventListener('DOMContentLoaded', () => {
             420,
 
         /*
-         * Todo horario muestra como mínimo
-         * hasta las 20:00.
-         */
-        finMinimo:
-            1200,
-
-        /*
          * Límite máximo permitido: 20:00.
          */
         finMaximo:
@@ -276,9 +270,6 @@ document.addEventListener('DOMContentLoaded', () => {
         paddingSuperior:
             24,
 
-        paddingInferior:
-            24,
-
         /*
          * Eje izquierdo.
          */
@@ -309,15 +300,30 @@ document.addEventListener('DOMContentLoaded', () => {
     // ESTADO
     // =========================================================
 
-    let institucionActiva =
-        'colegio';
+    const parametros = new URLSearchParams(window.location.search);
+    let gradoInicial = /^[1-9]\d*$/.test(parametros.get('grado') || '') ? parametros.get('grado') : null;
+    let institucionActiva = parametros.get('institucion') === 'academia' ? 'academia' : 'colegio';
+    let vistaActual = gradoInicial ? 'grado' : 'profesor';
 
-    let vistaActual =
-        'profesor';
+    function mostrarVistaActiva() {
+        tabsInstitucion.forEach(boton => {
+            const activo = boton.dataset.institucion === institucionActiva;
+            boton.setAttribute('aria-pressed', String(activo));
+            boton.style.background = activo ? 'linear-gradient(135deg,#1B3A6B,#0F2749)' : '#FFFFFF';
+            boton.style.color = activo ? '#FFFFFF' : '#475569';
+        });
+        vistaBotones.forEach(boton => {
+            const activo = boton.dataset.vista === vistaActual;
+            boton.setAttribute('aria-pressed', String(activo));
+            boton.style.borderColor = activo ? '#1B3A6B' : '#E2E8F0';
+            boton.style.background = activo ? 'rgba(27,58,107,.05)' : '#FFFFFF';
+        });
+    }
 
     let horariosCache =
         [];
 
+    let estadoCargaHorario = 'cargando';
     let profesoresCache = [];
     let gradosCache =
         [];
@@ -504,17 +510,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 horario.hora_inicio
             )
         );
-
-    const redondearArriba = (
-        minutos,
-        paso = 30
-    ) =>
-        Math.ceil(
-            minutos /
-            paso
-        )
-        *
-        paso;
 
     const existeTraslape = (
         inicioA,
@@ -1116,6 +1111,9 @@ document.addEventListener('DOMContentLoaded', () => {
         tipo
     ) {
         const iconos = {
+            turno: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>
+            </svg>`,
             profesor:
                 `
                     <svg
@@ -1424,9 +1422,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 )
                             );
 
-                            cerrarFiltro(
-                                wrapper
-                            );
+                            cerrarFiltro(wrapper);
+                            wrapper.querySelector('.horario-custom-trigger')?.focus();
                         }
                     );
                 }
@@ -1467,8 +1464,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        trigger.disabled =
-            select.disabled;
+        trigger.disabled = select.disabled;
+        if (select.disabled || wrapper.closest('[hidden]')) cerrarFiltro(wrapper);
 
         texto.textContent =
             select.options[
@@ -1698,7 +1695,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     setTimeout(
                         () => {
-                            buscador.focus();
+                            if (wrapper.hasAttribute('data-sin-busqueda')) {
+                                const opcion = wrapper.querySelector('.horario-custom-option.selected')
+                                    || wrapper.querySelector('.horario-custom-option');
+                                opcion?.focus();
+                            } else {
+                                buscador.focus();
+                            }
                         },
                         30
                     );
@@ -1716,7 +1719,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         );
 
-        buscador.addEventListener(
+        wrapper.addEventListener(
             'keydown',
             (event) => {
                 if (
@@ -1736,6 +1739,13 @@ document.addEventListener('DOMContentLoaded', () => {
             select
         );
     }
+
+    const jornadaVisual = $('form-jornada-visual');
+    const actualizarSelectsJornada = () => jornadaVisual?.querySelectorAll('select').forEach(actualizarCustomFiltro);
+    jornadaVisual?.addEventListener('selects-jornada-actualizados', actualizarSelectsJornada);
+    jornadaVisual?.addEventListener('change', event => {
+        if (event.target instanceof HTMLSelectElement) actualizarCustomFiltro(event.target);
+    });
 
     const actualizarTodosCustomFiltros = () =>
         [
@@ -1844,10 +1854,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             activo:
                                 1,
                         }
-                    )
-                        .catch(
-                            () => []
-                        ),
+                    ),
 
                     cargarTodasLasPaginas(
                         API.disponibilidades,
@@ -1855,10 +1862,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             institucion:
                                 institucionConsulta,
                         }
-                    )
-                        .catch(
-                            () => []
-                        ),
+                    ),
 
                     cargarTodasLasPaginas(
                         API.configuraciones,
@@ -1866,12 +1870,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             institucion:
                                 institucionConsulta,
                         }
-                    )
-                        .catch(
-                            () => []
-                        ),
-                    cargarTodasLasPaginas(API.profesores, { institucion: institucionConsulta, estado: 'activo' })
-                        .catch(() => []),
+                    ),
+                    cargarTodasLasPaginas(API.profesores, { institucion: institucionConsulta, estado: 'activo' }),
                 ]);
 
             if (institucionConsulta !== institucionActiva || semanaConsulta !== (semanaInput?.value || '')) {
@@ -1893,9 +1893,10 @@ document.addEventListener('DOMContentLoaded', () => {
             configuracionesHorarioCache =
                 configuraciones;
 
+            estadoCargaHorario = 'listo';
             render();
         } catch (error) {
-            if (institucionConsulta !== institucionActiva) {
+            if (institucionConsulta !== institucionActiva || semanaConsulta !== (semanaInput?.value || '')) {
                 return;
             }
 
@@ -1904,8 +1905,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 error
             );
 
-            horariosCache =
-                [];
+            estadoCargaHorario = 'error';
+            horariosCache = [];
+            disponibilidadesCache = [];
 
             profesoresCache = [];
             gradosCache =
@@ -2328,13 +2330,6 @@ document.addEventListener('DOMContentLoaded', () => {
         actualizarTodosCustomFiltros();
     }
 
-    const obtenerBloquesVisibles = () =>
-        aplicarFiltros(
-            horariosCache.filter(
-                horarioEsDeInstitucion
-            )
-        );
-
     // =========================================================
     // DISPONIBILIDAD
     // =========================================================
@@ -2662,7 +2657,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function recesosVisiblesGrupo(grupo) {
-        return grupo.tipo === 'grado' ? recesosParaGrupo(grupo) : [];
+        return grupo.recesosTurno ?? (grupo.tipo === 'grado' ? recesosParaGrupo(grupo) : []);
     }
 
     function horarioChocaConReceso(
@@ -2699,7 +2694,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const opcion = opcionesMovimiento.items.find(b => diaANumero(b.dia_semana) === Number(dia)
                 && b.hora_inicio === horaInicio && b.hora_fin === horaFin);
-            return { valido: Boolean(opcion?.disponible), mensaje: opcion?.disponible ? 'Horario disponible.'
+            return { opcion, valido: Boolean(opcion?.disponible), mensaje: opcion?.intercambio_id ? 'Intercambiar con ' + opcion.curso_destino : opcion?.disponible ? 'Horario disponible.'
                 : opcion?.motivo || 'No hay un bloque lectivo de esta duración disponible aquí.' };
         }
         const datos = datosClase(bloque);
@@ -3142,6 +3137,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             id,
                             tipo,
                             nombre,
+                            grado: tipo === 'grado' ? gradosCache.find(grado => String(grado.id) === String(id)) || bloque.grado : null,
                             bloques: [],
                         }
                     );
@@ -3488,9 +3484,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .horario-timeline-day::before{
                 content:"";
                 position:absolute;
-                top:${TIMELINE.paddingSuperior}px;
+                top:var(--timeline-padding-top);
                 right:0;
-                bottom:${TIMELINE.paddingInferior}px;
+                bottom:0;
                 left:0;
 
                 background-image:
@@ -3956,6 +3952,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             .horario-card-day{display:none;}
             .horario-timeline-scroll:focus-visible{outline:2px solid #4F46E5;outline-offset:-2px;}
+            .horario-turno-titulo{position:sticky;left:0;width:max-content;}
             .horario-leyenda{
                 display:flex;
                 flex-wrap:wrap;
@@ -3993,91 +3990,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // RANGO GLOBAL
     // =========================================================
 
-    function obtenerFinTimelineGlobal() {
-        const finales =
-            obtenerBloquesVisibles()
-                .map(
-                    (bloque) =>
-                        aMinutos(
-                            bloque.hora_fin
-                        )
-                )
-                .filter(
-                    (minuto) =>
-                        minuto >
-                        0
-                );
-
-        const ultimaClase =
-            finales.length
-                ? Math.max(
-                    ...finales
-                )
-                : TIMELINE.finMinimo;
-
-        let hasta =
-            Math.max(
-                TIMELINE.finMinimo,
-                ultimaClase
-            );
-
-        /*
-         * Si hay una clase después del mínimo visible,
-         * dejamos media hora adicional.
-         */
-        if (
-            ultimaClase >
-            TIMELINE.finMinimo
-        ) {
-            hasta =
-                ultimaClase +
-                30;
-        }
-
-        return Math.min(
-            TIMELINE.finMaximo,
-
-            redondearArriba(
-                hasta,
-                30
-            )
-        );
+    function referenciasDelGrupo(grupo) {
+        if (grupo.referenciasTurno) return grupo.referenciasTurno;
+        if (grupo.tipo === 'profesor') return window.referenciasProfesores?.[grupo.id] || [];
+        if (grupo.tipo !== 'grado') return [];
+        const grado = grupo.grado || grupo.bloques[0]?.grado;
+        const preferencia = window.preferenciasHorario?.find(p => p.nivel === grado?.nivel);
+        const turnosConClase = new Set(grupo.bloques.map(bloque => aMinutos(bloque.hora_inicio) < 720 ? 'mañana' : 'tarde'));
+        if (grado?.turno) turnosConClase.add(grado.turno);
+        const turno = turnosConClase.size === 1 ? [...turnosConClase][0] : 'completo';
+        return grado?.horas_referencia ?? referenciasDelNivel(preferencia, turno);
     }
 
-    function rangoTimeline(paddingSuperior, pxPorMinuto) {
-        const desde =
-            TIMELINE.inicio;
+    function rangoTimeline(grupo, paddingSuperior, pxPorMinuto) {
+        const referencias = referenciasDelGrupo(grupo).flatMap(hora => hora.split(' - ')).map(aMinutos);
+        const intervalos = [...grupo.bloques, ...recesosVisiblesGrupo(grupo)]
+            .map(bloque => [aMinutos(bloque.hora_inicio), aMinutos(bloque.hora_fin)])
+            .sort(([inicioA], [inicioB]) => inicioA - inicioB);
+        const limites = grupo.bloques.length && !reorganizando ? intervalos.flat() : [...referencias, ...intervalos.flat()];
+        const desde = limites.length ? Math.min(...limites, ...(reorganizando ? [TIMELINE.inicio] : [])) : TIMELINE.inicio;
+        const finContenido = limites.length ? Math.max(...limites) : desde + 60;
+        const hasta = Math.max(desde + 1, finContenido, reorganizando ? TIMELINE.finMaximo : desde);
 
-        const hasta =
-            obtenerFinTimelineGlobal();
+        // Comprimir solo pausas largas entre clases o recesos de todo el turno.
+        // El modo de reorganización conserva una escala lineal para el arrastre.
+        const pausas = [];
+        if (!reorganizando && grupo.bloques.length && ['grado', 'profesor'].includes(grupo.tipo)) {
+            let cubiertoHasta = desde;
+            for (const [inicio, fin] of intervalos) {
+                if (inicio - cubiertoHasta >= 30) pausas.push([cubiertoHasta, inicio]);
+                cubiertoHasta = Math.max(cubiertoHasta, fin);
+            }
+        }
 
-        const altoUtil =
-            (
-                hasta -
-                desde
-            )
-            *
-            pxPorMinuto;
-
-        return {
-            pxPorMinuto,
-            desde,
-            hasta,
-
-            paddingSuperior,
-
-            paddingInferior:
-                TIMELINE.paddingInferior,
-
-            altoUtil,
-
-            alto:
-                altoUtil
-                +
-                paddingSuperior
-                +
-                TIMELINE.paddingInferior,
+        const posicion = minuto => {
+            const reduccion = pausas.reduce((total, [inicio, fin]) => {
+                const recorrido = Math.max(0, Math.min(minuto, fin) - inicio);
+                return total + recorrido * (pxPorMinuto - 24 / (fin - inicio));
+            }, 0);
+            return paddingSuperior + (minuto - desde) * pxPorMinuto - reduccion;
         };
+
+        return { pxPorMinuto, desde, hasta, paddingSuperior, posicion, pausas, alto: posicion(hasta) };
     }
 
     // =========================================================
@@ -4507,58 +4461,21 @@ document.addEventListener('DOMContentLoaded', () => {
     function crearEtiquetasTiempo(
         rango, grupo, limites
     ) {
-        function filaReferencia(hora, top, alto) {
-            limites.push(top + alto);
-            return `<div class="horario-timeline-reference-row" style="top:${top}px;height:${alto}px"><span>${esc(hora)}</span></div>`;
-        }
+        const dentroDePausa = minuto => rango.pausas.some(([inicio, fin]) => minuto > inicio && minuto < fin);
+        const etiquetas = [];
 
-        const etiquetas =
-            [];
-
-        for (
-            let minuto = rango.desde;
-            minuto <= rango.hasta;
-            minuto += 60
-        ) {
-            const top =
-                rango.paddingSuperior
-                +
-                (
-                    minuto -
-                    rango.desde
-                )
-                *
-                rango.pxPorMinuto;
-
+        for (let minuto = rango.desde; minuto < rango.hasta; minuto += 60) {
+            const inicio = rango.posicion(minuto);
+            const fin = rango.posicion(Math.min(minuto + 60, rango.hasta));
+            if (fin - inicio < 22 || dentroDePausa(minuto)) continue;
             etiquetas.push(
-                `
-                    <span
-                        class="
-                            horario-timeline-axis-label
-                            ${
-                                minuto %
-                                60 ===
-                                0
-                                    ? 'major'
-                                    : ''
-                            }
-                        "
-                        style="
-                            top:${top}px;
-                        "
-                    >
-                        ${aTexto(
-                            minuto
-                        )}
-                    </span>
-                `
+                `<span class="horario-timeline-axis-label major" style="top:${(inicio + fin) / 2}px">${aTexto(minuto)}</span>`
             );
         }
 
-        const nivel = grupo.grado?.nivel || grupo.bloques[0]?.grado?.nivel;
-        let referencias = grupo?.tipo === 'grado' ? window.preferenciasHorario?.find(p => p.nivel === nivel)?.horas_referencia : [];
-        if (grupo?.tipo === 'profesor') referencias = window.referenciasProfesores?.[grupo.id] || [];
-        if (['grado', 'profesor'].includes(grupo?.tipo) && !referencias?.length) {
+        let referencias = referenciasDelGrupo(grupo);
+        if (!grupo.bloques.length && !referencias.length) return '';
+        if (!referencias.length) {
             if (!grupo.bloques.length) return '';
             const intervalos = grupo.bloques.map(b => ({inicio: aMinutos(b.hora_inicio), fin: aMinutos(b.hora_fin)}));
             const limites = [...new Set(intervalos.flatMap(b => [b.inicio, b.fin]))].sort((a, b) => a - b);
@@ -4569,32 +4486,51 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
         if (referencias?.length && referencias.every(hora => hora.includes(' - '))) {
-            // Las referencias del grado forman una tabla visual continua;
-            // no participan en las coordenadas ni en la duración de las clases.
-            if (grupo.tipo === 'grado' || window.referenciasProfesores?.[grupo.id]?.length) {
-                const ordenadas = [...referencias].sort((a, b) => aMinutos(a.split(' - ')[0]) - aMinutos(b.split(' - ')[0]));
-                const finVisual = Math.min(rango.hasta, Math.max(...ordenadas.map(hora => aMinutos(hora.split(' - ')[1]))));
-                const altoFila = (finVisual - rango.desde) * rango.pxPorMinuto / ordenadas.length;
-                if (altoFila > 0) return ordenadas.map((hora, indice) =>
-                    filaReferencia(hora.replace(' - ', '–'), rango.paddingSuperior + indice * altoFila, altoFila)
-                ).join('');
-            }
-            return referencias.map(hora => {
+            const filas = referencias.map(hora => {
                 const [inicio, fin] = hora.split(' - ').map(aMinutos);
-                return {inicio: Math.max(inicio, rango.desde), fin: Math.min(fin, rango.hasta), hora: hora.replace(' - ', '–')};
-            }).filter(fila => fila.fin > fila.inicio)
-                .sort((a, b) => a.inicio - b.inicio)
-                .map(fila => filaReferencia(fila.hora,
-                    rango.paddingSuperior + (fila.inicio - rango.desde) * rango.pxPorMinuto,
-                    (fila.fin - fila.inicio) * rango.pxPorMinuto
-                )).join('');
+                return { inicio: Math.max(inicio, rango.desde), fin: Math.min(fin, rango.hasta), hora: hora.replace(' - ', '–') };
+            }).filter(fila => fila.fin > fila.inicio &&
+                !rango.pausas.some(([inicio, fin]) => fila.inicio >= inicio && fila.fin <= fin)
+            ).sort((a, b) => a.inicio - b.inicio);
+            if (!filas.length) return '';
+
+            for (const fila of filas) {
+                for (const minuto of [fila.inicio, fila.fin]) {
+                    if (minuto > rango.desde && minuto < rango.hasta && !dentroDePausa(minuto)) limites.push(minuto);
+                }
+            }
+
+            if (!['grado', 'profesor'].includes(grupo.tipo)) {
+                return filas.map(fila => {
+                    const top = rango.posicion(fila.inicio);
+                    const alto = rango.posicion(fila.fin) - top;
+                    return alto < 22 ? '' : `<div class="horario-timeline-reference-row" style="top:${top}px;height:${alto}px">${esc(fila.hora)}</div>`;
+                }).join('');
+            }
+
+            const margen = 4;
+            const paso = 36;
+            if (filas.length * paso + margen * 2 > rango.alto) {
+                return `<div class="horario-referencias-desplazables" tabindex="0" aria-label="Referencias visuales de hora">${filas.map(fila =>
+                    `<div class="horario-referencia-hora">${esc(fila.hora)}</div>`).join('')}</div>`;
+            }
+
+            // Mantener las etiquetas cerca de su intervalo, con espacio entre cuadros.
+            let siguiente = margen;
+            return filas.map((fila, indice) => {
+                const centro = (rango.posicion(fila.inicio) + rango.posicion(fila.fin)) / 2;
+                const maximo = rango.alto - margen - (filas.length - indice) * paso;
+                const top = Math.min(maximo, Math.max(siguiente, centro - paso / 2));
+                siguiente = top + paso;
+                return `<div class="horario-timeline-reference-row horario-referencia-hora" style="top:${top}px;height:${paso - 4}px">${esc(fila.hora)}</div>`;
+            }).join('');
         }
         if (referencias?.length) return referencias.map(hora => {
             const partes = hora.split(' - ');
             const inicio = aMinutos(partes[0]);
             return {hora: partes.join('–'), minuto: partes[1] ? (inicio + aMinutos(partes[1])) / 2 : inicio};
-        }).filter(m => m.minuto >= rango.desde && m.minuto <= rango.hasta)
-            .map(m => `<span class="horario-timeline-axis-label major" style="top:${rango.paddingSuperior+(m.minuto-rango.desde)*rango.pxPorMinuto}px">${esc(m.hora)}</span>`).join('');
+        }).filter(m => m.minuto >= rango.desde && m.minuto <= rango.hasta && !dentroDePausa(m.minuto))
+            .map(m => `<span class="horario-timeline-axis-label major" style="top:${Math.max(12, Math.min(rango.alto - 12, rango.posicion(m.minuto)))}px">${esc(m.hora)}</span>`).join('');
         return etiquetas.join(
             ''
         );
@@ -4606,10 +4542,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // RENDER DÍA
     // =========================================================
 
+    function guiasTimeline(rango, limites, bloques = []) {
+        const visibles = limites.filter(minuto => !bloques.some(bloque =>
+            aMinutos(bloque.hora_inicio) < minuto && minuto < aMinutos(bloque.hora_fin)
+        ));
+        if (!visibles.length) return 'none';
+        const paradas = visibles.map(minuto => {
+            const y = rango.posicion(minuto);
+            return `transparent ${Math.max(0, y - 1)}px, #dce4ee ${Math.max(0, y - 1)}px ${y}px, transparent ${y}px`;
+        });
+        return `linear-gradient(to bottom, ${paradas.join(', ')})`;
+    }
+
     function renderDiaTimeline(
         grupo,
         dia,
-        rango
+        rango,
+        limites
     ) {
         const bloquesDia =
             grupo.bloques.filter(
@@ -4620,8 +4569,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     dia.numero
             );
 
+        const recesosGrupo = recesosVisiblesGrupo(grupo);
+        const guias = grupo.tipo === 'profesor' ? 'none' : guiasTimeline(rango, limites, [...bloquesDia, ...recesosGrupo]);
         const recesos =
-            recesosVisiblesGrupo(grupo)
+            recesosGrupo
                 .map(
                     (receso) => {
                         const inicio =
@@ -4642,39 +4593,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             return '';
                         }
 
-                        const top =
-                            rango.paddingSuperior
-                            +
-                            (
-                                Math.max(
-                                    inicio,
-                                    rango.desde
-                                )
-                                -
-                                rango.desde
-                            )
-                            *
-                            rango.pxPorMinuto;
-
-                        const alto =
-                            Math.max(
-                                26,
-                                (
-                                    Math.min(
-                                        fin,
-                                        rango.hasta
-                                    )
-                                    -
-                                    Math.max(
-                                        inicio,
-                                        rango.desde
-                                    )
-                                )
-                                *
-                                rango.pxPorMinuto
-                                -
-                                4
-                            );
+                        const top = rango.posicion(Math.max(inicio, rango.desde));
+                        const finVisible = rango.posicion(Math.min(fin, rango.hasta));
+                        const alto = Math.max(0, finVisible - top - 4);
 
                         return `
                             <div
@@ -4700,15 +4621,8 @@ document.addEventListener('DOMContentLoaded', () => {
             )
                 .map(
                     (item) => {
-                        const top =
-                            rango.paddingSuperior
-                            +
-                            (
-                                item.inicio -
-                                rango.desde
-                            )
-                            *
-                            rango.pxPorMinuto;
+                        const top = rango.posicion(item.inicio);
+                        const alto = rango.posicion(item.fin) - top - 6;
 
                         const porcentaje =
                             100 /
@@ -4727,7 +4641,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 data-duracion="${item.fin - item.inicio}"
                                 style="
                                     top:${top + 3}px;
-                                    height:${(item.fin - item.inicio) * rango.pxPorMinuto - 6}px;
+                                    height:${alto}px;
                                     left:calc(
                                         ${left}% + 4px
                                     );
@@ -4762,21 +4676,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 style="
                     height:${rango.alto}px;
 
-                    --timeline-step:${
-                        TIMELINE.pasoLinea
-                        *
-                        rango.pxPorMinuto
-                    }px;
-
-                    --timeline-hour:${
-                        60
-                        *
-                        rango.pxPorMinuto
-                    }px;
+                    --horario-guias-dia:${guias};
                 "
             >
                 ${
-                    bloquesDia.length || !grupo.bloques.length
+                    bloquesDia.length || !grupo.bloques.length || grupo.esContinuacion
                         ? ''
                         : `
                             <span
@@ -4800,19 +4704,33 @@ document.addEventListener('DOMContentLoaded', () => {
     // RENDER GRUPO
     // =========================================================
 
-    function renderTablaGrupo(grupo, pxPorMinuto = TIMELINE.pxPorMinuto) {
-        const usaFilas = grupo.tipo === 'grado' || grupo.tipo === 'profesor';
-        const rango = rangoTimeline(usaFilas ? 0 : TIMELINE.paddingSuperior, pxPorMinuto);
+    function seccionesPorTurno(grupo) {
+        if (reorganizando) return [grupo];
 
-        const limites = [];
-        const eje = crearEtiquetasTiempo(rango, grupo, limites);
-        const guias = limites.map(fin =>
-            `transparent ${fin - 1}px, #dce4ee ${fin - 1}px ${fin}px, transparent ${fin}px`
-        ).join(', ');
-        const columnas =
-            plantillaColumnas(
-                grupo
-            );
+        const referencias = referenciasDelGrupo(grupo);
+        const recesos = recesosVisiblesGrupo(grupo);
+        const esTarde = hora => aMinutos(hora.split(' - ')[0]) >= 720;
+        const turnos = [false, true].map(tarde => ({
+            ...grupo,
+            tituloTurno: tarde ? 'Tarde' : 'Mañana',
+            bloques: grupo.bloques.filter(bloque => esTarde(horaCortaReferencia(bloque.hora_inicio)) === tarde),
+            referenciasTurno: referencias.filter(hora => esTarde(hora) === tarde),
+            recesosTurno: recesos.filter(receso => esTarde(receso.hora_inicio) === tarde),
+        })).filter(turno => turno.bloques.length || turno.referenciasTurno.length || turno.recesosTurno.length);
+
+        return turnos.length === 2 || turnos[0]?.tituloTurno === 'Tarde' ? turnos : [grupo];
+    }
+    function renderCuadricula(grupoCompleto, pxPorMinuto, turno, indice) {
+        const grupo = { ...turno, esContinuacion: indice > 0 };
+        const usaFilas = grupo.tipo === 'grado' || grupo.tipo === 'profesor';
+        const rango = rangoTimeline(grupo, usaFilas ? 0 : TIMELINE.paddingSuperior, pxPorMinuto);
+
+        const limitesEje = [];
+        const mostrarHoras = !grupo.esContinuacion || grupo.referenciasTurno.length > 0;
+        const eje = mostrarHoras ? crearEtiquetasTiempo(rango, grupo, limitesEje) : '';
+        const limites = [...new Set(limitesEje)].sort((a, b) => a - b);
+        const guias = grupo.tipo === 'profesor' ? 'none' : guiasTimeline(rango, limites);
+        const columnas = plantillaColumnas(grupoCompleto);
 
         const headers =
             DIAS
@@ -4842,13 +4760,74 @@ document.addEventListener('DOMContentLoaded', () => {
                         renderDiaTimeline(
                             grupo,
                             dia,
-                            rango
+                            rango,
+                            limites
                         )
                 )
                 .join(
                     ''
                 );
 
+        return `
+                <div role="region" aria-label="${grupo.tituloTurno || 'Cuadrícula semanal'}">
+                    ${grupo.tituloTurno ? `<div class="border-y border-slate-200 bg-slate-50"><h4 class="horario-turno-titulo px-5 py-2 text-sm font-bold text-slate-800">${grupo.tituloTurno}</h4></div>` : ''}
+                    <div
+                        class="
+                            horario-timeline-grid
+                        "
+                        style="--horario-guias:${guias}"
+                    >
+                        ${grupo.esContinuacion ? '' : `
+                        <div
+                            class="
+                                horario-timeline-head
+                            "
+                            style="
+                                grid-template-columns:
+                                    ${columnas};
+                            "
+                        >
+                            <div
+                                class="
+                                    horario-timeline-head-time
+                                "
+                            >
+                                Hora
+                                ${usaFilas ? `<button type="button" class="editar-horas-visuales" data-editar-profesor="${grupoCompleto.tipo === 'profesor' ? esc(grupoCompleto.id) : ''}" data-editar-nombre="${esc(grupoCompleto.nombre)}" data-editar-grado="${grupoCompleto.tipo === 'grado' ? esc(grupoCompleto.id) : ''}" data-editar-turno="${esc((grupoCompleto.grado || grupoCompleto.bloques[0]?.grado)?.turno || '')}" data-editar-horas-propias="${esc(JSON.stringify(grupoCompleto.grado?.horas_referencia ?? null))}" data-editar-horas-nivel="${esc(grupoCompleto.grado?.nivel || grupoCompleto.bloques[0]?.grado?.nivel || '')}" data-editar-horas-rangos="${esc(JSON.stringify([...new Set(grupoCompleto.bloques.map(b => `${horaCortaReferencia(b.hora_inicio)} - ${horaCortaReferencia(b.hora_fin)}`))].sort()))}">Editar</button>` : ''}
+                            </div>
+
+                            ${headers}
+                        </div>
+                        `}
+
+                        <div
+                            class="
+                                horario-timeline-body
+                            "
+                            style="
+                                grid-template-columns:
+                                    ${columnas};
+                            "
+                        >
+                            <div
+                                class="
+                                    horario-timeline-axis
+                                "
+                                style="
+                                    height:${rango.alto}px;
+                                "
+                            >
+                                ${eje}
+                            </div>
+
+                            ${dias}
+                        </div>
+                    </div>
+                </div>
+        `;
+    }
+
+    function renderTablaGrupo(grupo, pxPorMinuto = TIMELINE.pxPorMinuto) {
         return `
             <section
                 class="
@@ -4999,57 +4978,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${grupo.tipo === 'grado' ? '<span class="leyenda-receso">Receso</span>' : ''}
                     <span class="leyenda-recuperacion">Recuperación</span>
                 </div>
-                <div class="horario-timeline-scroll" tabindex="0" role="region" aria-label="Cuadrícula semanal">
-                    <div
-                        class="
-                            horario-timeline-grid
-                        "
-                        ${guias ? `style="--horario-guias:linear-gradient(to bottom, ${guias})"` : ''}
-                    >
-                        <div
-                            class="
-                                horario-timeline-head
-                            "
-                            style="
-                                grid-template-columns:
-                                    ${columnas};
-                            "
-                        >
-                            <div
-                                class="
-                                    horario-timeline-head-time
-                                "
-                            >
-                                Hora
-                                ${usaFilas ? `<button type="button" class="editar-horas-visuales" data-editar-profesor="${grupo.tipo === 'profesor' ? esc(grupo.id) : ''}" data-editar-nombre="${esc(grupo.nombre)}" data-editar-horas-nivel="${esc(grupo.grado?.nivel || grupo.bloques[0]?.grado?.nivel || '')}" data-editar-horas-rangos="${esc(JSON.stringify([...new Set(grupo.bloques.map(b => `${horaCortaReferencia(b.hora_inicio)} - ${horaCortaReferencia(b.hora_fin)}`))].sort()))}">Editar</button>` : ''}
-                            </div>
-
-                            ${headers}
-                        </div>
-
-                        <div
-                            class="
-                                horario-timeline-body
-                            "
-                            style="
-                                grid-template-columns:
-                                    ${columnas};
-                            "
-                        >
-                            <div
-                                class="
-                                    horario-timeline-axis
-                                "
-                                style="
-                                    height:${rango.alto}px;
-                                "
-                            >
-                                ${eje}
-                            </div>
-
-                            ${dias}
-                        </div>
-                    </div>
+                <div class="horario-timeline-scroll" tabindex="0" role="region" aria-label="Horario de ${esc(grupo.nombre)}">
+                    ${seccionesPorTurno(grupo).map((turno, indice) => renderCuadricula(grupo, pxPorMinuto, turno, indice)).join('')}
                 </div>
             </section>
         `;
@@ -5059,10 +4989,33 @@ document.addEventListener('DOMContentLoaded', () => {
     // RENDER GENERAL
     // =========================================================
 
-    document.addEventListener('preferencias-horario-actualizadas', () => { window.location.reload(); });
+    document.addEventListener('preferencias-horario-actualizadas', () => cargarDatos({ silencioso: true }));
     document.addEventListener('referencias-horario-cargadas', () => render());
+    document.addEventListener('referencias-grados-actualizadas', () => cargarDatos());
+
+    contenedor.addEventListener('click', event => {
+        if (event.target.closest('[data-limpiar-filtros]')) {
+            btnReset?.click();
+            return;
+        }
+        if (!event.target.closest('[data-reintentar-horarios]')) return;
+        estadoCargaHorario = 'cargando';
+        render();
+        cargarDatos();
+    });
 
     function render() {
+        if (estadoCargaHorario !== 'listo') {
+            gruposVisibles = [];
+            const huboError = estadoCargaHorario === 'error';
+            contenedor.innerHTML = `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-10 text-center">
+                    <p role="status" class="font-semibold text-slate-800">${huboError ? 'No se pudieron cargar los horarios' : 'Cargando horarios…'}</p>
+                    ${huboError ? '<button type="button" class="horario-export-btn mt-4" data-reintentar-horarios>Volver a intentar</button>' : ''}
+                </div>
+            `;
+            return;
+        }
         const institucionales =
             horariosCache.filter(
                 horarioEsDeInstitucion
@@ -5071,6 +5024,14 @@ document.addEventListener('DOMContentLoaded', () => {
         cargarFiltros(
             institucionales
         );
+
+        if (gradoInicial) {
+            if ([...filtroGrado.options].some(opcion => opcion.value === gradoInicial)) {
+                filtroGrado.value = gradoInicial;
+                actualizarCustomFiltro(filtroGrado);
+            }
+            gradoInicial = null;
+        }
 
         const filtrados =
             aplicarFiltros(
@@ -5082,6 +5043,11 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         actualizarTituloVista();
+        document.dispatchEvent(new CustomEvent('vista-jornada-visual', { detail: {
+            vista: vistaActual,
+            profesor: filtroProfesor.value,
+            profesores: profesoresCache.map(profesor => ({ id: profesor.id, nombre: nombreProfesor(profesor) })),
+        } }));
 
         const catalogos = {
             profesor: [profesoresCache, filtroProfesor, nombreProfesor, 'prof'],
@@ -5095,6 +5061,8 @@ document.addEventListener('DOMContentLoaded', () => {
             gruposVisibles =
                 [];
 
+            const hayFiltros = [filtroProfesor, filtroAula, filtroGrado, filtroCurso]
+                .some(filtro => filtro && filtro.value !== 'todos');
             contenedor.innerHTML =
                 `
                     <div
@@ -5115,7 +5083,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 text-slate-800
                             "
                         >
-                            Sin horarios
+                            ${hayFiltros ? 'Sin clases para estos filtros' : 'No hay clases programadas'}
                         </h3>
 
                         <p
@@ -5125,9 +5093,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 text-slate-500
                             "
                         >
-                            No existen clases que coincidan
-                            con los filtros seleccionados.
+                            ${hayFiltros ? 'Quita los filtros para ver el resto de clases.' : 'Puedes programar una clase desde Asignaciones.'}
                         </p>
+                        ${hayFiltros ? '<button type="button" class="horario-export-btn mt-3" data-limpiar-filtros>Quitar filtros</button>' : '<a class="horario-export-btn mt-3 inline-flex" href="/asignaciones#nueva-asignacion">Ir a Asignaciones</a>'}
                         ${reorganizando ? `<button type="button" class="horario-export-btn mt-3" data-terminar-reorganizacion>Terminar reorganización</button>` : ''}
                     </div>
                 `;
@@ -5443,18 +5411,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (diaANumero(bloque.dia_semana) === Number(dia) && bloque.hora_inicio === horaInicio) return false;
+        const intercambio = validacion.opcion?.intercambio_id;
         guardandoMovimiento = true;
         try {
+            const accion = intercambio ? 'Intercambiar clases' : 'Guardar cambio';
             if (!await confirmar(
                 datosClase(bloque).curso + '\nDe: ' + diaATexto(diaANumero(bloque.dia_semana)) + ' ' + bloque.hora_inicio + '–' + bloque.hora_fin
             + '\nA: ' + diaATexto(dia) + ' ' + horaInicio + '–' + horaFin
             + '\nAula: ' + datosClase(bloque).aula
-            + '\n\nSe modificará el horario habitual. La asignación conservará sus bloques como programación manual. ¿Guardar cambio?', 'Guardar cambio'
+            + (intercambio ? '\n\n' + validacion.opcion.curso_destino + ' pasará al bloque de origen.' : '\n\nSe modificará el horario habitual.'), accion
             )) return false;
             const respuesta = await window.axios.post(API.horarios + '/' + bloque.id + '/mover', {
                 dia_semana: diaCanonico(diaATextoApi(dia)), hora_inicio: horaInicio, hora_fin: horaFin,
+                ...(intercambio ? { intercambio_id: intercambio } : {}),
                 origen: { dia_semana: diaCanonico(bloque.dia_semana), hora_inicio: bloque.hora_inicio, hora_fin: bloque.hora_fin },
             });
+
+            if (intercambio) {
+                await cargarDatos({ silencioso: true });
+                mostrarMensaje('Las dos clases se intercambiaron correctamente.');
+                return true;
+            }
 
             const actualizado =
                 respuesta
@@ -5563,6 +5540,12 @@ document.addEventListener('DOMContentLoaded', () => {
         event,
         bloque
     ) {
+        const tarjeta = event.target.closest('.horario-clase[data-horario-id]');
+        const destino = tarjeta && buscarHorario(tarjeta.dataset.horarioId);
+        if (destino && String(destino.id) !== String(bloque.id)) {
+            return aMinutos(destino.hora_inicio);
+        }
+
         const rect =
             zona
                 .getBoundingClientRect();
@@ -6875,23 +6858,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             .dataset
                             .institucion;
 
-                    tabsInstitucion.forEach(
-                        (boton) => {
-                            const activo =
-                                boton ===
-                                tab;
-
-                            boton.style.background =
-                                activo
-                                    ? 'linear-gradient(135deg,#1B3A6B,#0F2749)'
-                                    : '#FFFFFF';
-
-                            boton.style.color =
-                                activo
-                                    ? '#FFFFFF'
-                                    : '#475569';
-                        }
-                    );
+                    gradoInicial = null;
+                    mostrarVistaActiva();
 
                     limpiarFiltros();
 
@@ -6923,23 +6891,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (vistaActual !== 'grado') cambiarReorganizacion(false);
 
-                    vistaBotones.forEach(
-                        (item) => {
-                            const activo =
-                                item ===
-                                boton;
-
-                            item.style.borderColor =
-                                activo
-                                    ? '#1B3A6B'
-                                    : '#E2E8F0';
-
-                            item.style.background =
-                                activo
-                                    ? 'rgba(27,58,107,.05)'
-                                    : '#FFFFFF';
-                        }
-                    );
+                    gradoInicial = null;
+                    mostrarVistaActiva();
 
                     limpiarFiltros();
 
@@ -7006,10 +6959,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
 
     inyectarEstilosTimeline();
+    mostrarVistaActiva();
     window.addEventListener('agenda-cambiada', () => cargarDatos());
 
     actualizarTodosCustomFiltros();
 
 
+    render();
     cargarDatos();
 });

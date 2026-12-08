@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+.horario-preferencia > summary::-webkit-details-marker {
+    display: none;
+}
+
+#form-jornada-visual [data-sin-busqueda] .horario-custom-search-wrap {
+    display: none;
+}
+
 #editar-horas-dialogo::backdrop { background: rgba(15, 39, 73, .45); }
 .editar-horas-visuales { display: inline-flex; align-items: center; justify-content: center; margin: 0; min-height: 30px; padding: 4px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 20px; letter-spacing: normal; background: white; color: #0f2749; cursor: pointer; }
 .editar-horas-visuales:hover { background: #eff6ff; border-color: #93b4db; }
@@ -10,14 +18,67 @@
 [data-grupo-card^="prof-"] .horario-timeline-head-time,
 [data-grupo-card^="grado-"] .horario-timeline-head-time { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; min-height: 78px; letter-spacing: normal; }
 [data-grupo-card^="grado-"] .horario-timeline-axis-label.major { padding: 0 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 700; white-space: nowrap; box-sizing: border-box; }
-.horario-timeline-reference-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px; box-sizing: border-box; border-top: 1px solid #dce4ee; border-bottom: 1px solid #dce4ee; background: #f8fafc; color: #0f2749; font-size: 12px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-[data-grupo-card] .horario-timeline-reference-row { border-top: 0; }
-:is([data-grupo-card^="grado-"], [data-grupo-card^="prof-"]) .horario-timeline-day::before {
-    top: 0;
-    bottom: 0;
+.horario-timeline-reference-row {
+    position: absolute;
+    inset-inline: 0;
+    display: grid;
+    place-items: center;
+    padding-inline: 8px;
+    color: #0f2749;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+[data-grupo-card] .horario-timeline-axis {
+    background-color: #f8fafc;
     background-image: var(--horario-guias, none);
+    border-right: 1px solid #dce4ee;
+}
+[data-grupo-card] .horario-timeline-day::before {
+    inset: 0;
+    background-image: var(--horario-guias-dia, none);
+    pointer-events: none;
 }
 
+[data-grupo-card^="grado-"] .horario-timeline-axis,
+[data-grupo-card^="prof-"] .horario-timeline-axis {
+    background-image: none;
+}
+.horario-referencia-hora {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: 18px;
+    padding-inline: 4px;
+    border: 1px solid #dce4ee;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f2749;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.horario-timeline-reference-row.horario-referencia-hora {
+    inset-inline: 8px;
+}
+.horario-referencias-desplazables {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 4px 8px;
+}
+.horario-referencias-desplazables .horario-referencia-hora {
+    height: 32px;
+}
+[data-grupo-card^="prof-"] .horario-timeline-day::before {
+    content: none;
+}
 
 [data-grupo-card] .horario-timeline-receso { background-color: #fcecec; }
 

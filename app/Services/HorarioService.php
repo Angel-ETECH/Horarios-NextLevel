@@ -31,7 +31,7 @@ class HorarioService
     /**
      * Validación COMPLETA antes de crear o actualizar un horario
      */
-    private function validarHorarioCompleto(array $data, ?int $excludeId = null): void
+    private function validarHorarioCompleto(array $data, ?int $excludeId = null, ?int $intercambioId = null): void
     {
         $data = $this->normalizarDatosHorario($data);
 
@@ -59,13 +59,13 @@ class HorarioService
         );
 
         // 2. VALIDAR QUE EL PROFESOR NO TENGA CONFLICTO CON OTRO HORARIO
-        $this->validarConflictoProfesor($profesorId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId);
+        $this->validarConflictoProfesor($profesorId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId, $intercambioId);
 
         // 3. VALIDAR QUE EL AULA ESTÉ DISPONIBLE (sin conflictos)
-        $this->validarConflictoAula($aulaId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId);
+        $this->validarConflictoAula($aulaId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId, $intercambioId);
 
         // 4. VALIDAR QUE EL GRADO ESTÉ DISPONIBLE (sin conflictos)
-        $this->validarConflictoGrado($gradoId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId);
+        $this->validarConflictoGrado($gradoId, $dia, $horaInicio, $horaFin, $institucion, $periodoAcademico, $excludeId, $intercambioId);
 
         // 5. VALIDAR QUE EL CURSO EXISTA Y ESTÉ ACTIVO
         $curso = Curso::findOrFail($cursoId);
@@ -279,7 +279,7 @@ class HorarioService
     /**
      * Validar que el profesor no tenga conflicto con otro horario
      */
-    private function validarConflictoProfesor(int $profesorId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null): void
+    private function validarConflictoProfesor(int $profesorId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null, ?int $intercambioId = null): void
     {
         $query = Horario::where('profesor_id', $profesorId)
             ->where('periodo_academico', $periodoAcademico)
@@ -288,6 +288,10 @@ class HorarioService
 
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
+        }
+
+        if ($intercambioId) {
+            $query->where('id', '!=', $intercambioId);
         }
 
         $horariosExistentes = $query->get();
@@ -311,7 +315,7 @@ class HorarioService
     /**
      * Validar que el aula no tenga conflicto con otro horario
      */
-    private function validarConflictoAula(int $aulaId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null): void
+    private function validarConflictoAula(int $aulaId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null, ?int $intercambioId = null): void
     {
         $query = Horario::where('aula_id', $aulaId)
             ->where('periodo_academico', $periodoAcademico)
@@ -320,6 +324,10 @@ class HorarioService
 
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
+        }
+
+        if ($intercambioId) {
+            $query->where('id', '!=', $intercambioId);
         }
 
         $horariosExistentes = $query->get();
@@ -343,7 +351,7 @@ class HorarioService
     /**
      * Validar que el grado no tenga conflicto con otro horario
      */
-    private function validarConflictoGrado(int $gradoId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null): void
+    private function validarConflictoGrado(int $gradoId, string $dia, string $horaInicio, string $horaFin, string $institucion, string $periodoAcademico, ?int $excludeId = null, ?int $intercambioId = null): void
     {
         $query = Horario::where('grado_id', $gradoId)
             ->where('periodo_academico', $periodoAcademico)
@@ -353,6 +361,10 @@ class HorarioService
 
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
+        }
+
+        if ($intercambioId) {
+            $query->where('id', '!=', $intercambioId);
         }
 
         $horariosExistentes = $query->get();
@@ -428,7 +440,7 @@ class HorarioService
     /**
      * Actualizar un horario existente
      */
-    public function opcionesMovimiento(int $id): array
+    public function opcionesMovimiento(int $id, bool $incluirIntercambios = true): array
     {
         $h = Horario::findOrFail($id);
         $a = $this->obtenerAsignacionActiva($h->profesor_id, $h->curso_id, $h->grado_id, $h->institucion);
@@ -436,7 +448,7 @@ class HorarioService
             'asignacion_id' => $a->id, 'periodo_academico' => $h->periodo_academico,
         ]));
         $duracion = $h->hora_inicio->diffInMinutes($h->hora_fin);
-        return array_values(array_map(function ($b) use ($h, $duracion) {
+        $movimientos = array_values(array_map(function ($b) use ($h, $duracion) {
             $minutos = fn ($t) => (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
             if ($minutos($b['hora_fin']) - $minutos($b['hora_inicio']) != $duracion) {
                 $b['disponible'] = false;
@@ -454,6 +466,93 @@ class HorarioService
             }
             return $b;
         }, $opciones));
+
+        if (!$incluirIntercambios) return $movimientos;
+
+        $intercambios = Horario::activos()->where('grado_id', $h->grado_id)
+            ->where('institucion', $h->institucion)->where('periodo_academico', $h->periodo_academico)
+            ->whereKeyNot($id)->with('curso')->get()->map(function (Horario $otra) use ($h) {
+                $opcion = $this->bloqueHabitual($otra);
+                try {
+                    $this->validarIntercambio($h, $otra);
+                    return $opcion + ['disponible' => true, 'intercambio_id' => $otra->id, 'curso_destino' => $otra->curso->nombre];
+                } catch (ValidationException $error) {
+                    return $opcion + ['disponible' => false, 'motivo' => collect($error->errors())->flatten()->implode(' ')];
+                }
+            });
+        return [...$intercambios, ...$movimientos];
+    }
+
+    private function bloqueHabitual(Horario $horario): array
+    {
+        return [
+            'dia_semana' => $horario->dia_semana,
+            'hora_inicio' => $horario->hora_inicio->format('H:i'),
+            'hora_fin' => $horario->hora_fin->format('H:i'),
+        ];
+    }
+
+    private function validarIntercambio(Horario $origen, Horario $destino): void
+    {
+        if ($origen->id === $destino->id || $origen->estado !== 'activo' || $destino->estado !== 'activo'
+            || $origen->grado_id !== $destino->grado_id || $origen->institucion !== $destino->institucion
+            || $origen->periodo_academico !== $destino->periodo_academico
+            || $origen->hora_inicio->diffInMinutes($origen->hora_fin) !== $destino->hora_inicio->diffInMinutes($destino->hora_fin)) {
+            throw ValidationException::withMessages(['horario' => 'Elige dos clases activas del mismo grado, periodo e institución que tengan la misma duración.']);
+        }
+
+        if ($origen->curso_id === $destino->curso_id && $origen->profesor_id === $destino->profesor_id
+            && $origen->aula_id === $destino->aula_id) {
+            throw ValidationException::withMessages(['horario' => 'Los dos bloques ya tienen la misma clase.']);
+        }
+
+        foreach ([[$origen, $destino], [$destino, $origen]] as [$clase, $otra]) {
+            app(RecuperacionHorarioService::class)->protegerPlantilla($clase->id);
+            $nuevo = $this->bloqueHabitual($otra);
+            $this->validarHorarioCompleto(array_replace($clase->toArray(), $nuevo, [
+                'turno' => $nuevo['hora_inicio'] < '12:00' ? 'mañana' : 'tarde',
+            ]), $clase->id, $otra->id);
+        }
+    }
+
+    public function intercambiar(Horario $origen, Horario $destino, array $solicitud): void
+    {
+        if ($this->bloqueHabitual($origen) != $solicitud['origen']
+            || $this->bloqueHabitual($destino) != array_intersect_key($solicitud, $this->bloqueHabitual($destino))) {
+            throw ValidationException::withMessages(['horario' => 'Las clases cambiaron. Actualiza el horario antes de intercambiarlas.']);
+        }
+        $this->validarIntercambio($origen, $destino);
+        $planes = [];
+        foreach ([[$origen, $destino], [$destino, $origen]] as [$clase, $otra]) {
+            $asignacion = $this->obtenerAsignacionActiva($clase->profesor_id, $clase->curso_id, $clase->grado_id, $clase->institucion);
+            if (isset($planes[$asignacion->id])) continue;
+
+            $plan = Horario::where('profesor_id', $clase->profesor_id)->where('curso_id', $clase->curso_id)
+                ->where('grado_id', $clase->grado_id)->where('institucion', $clase->institucion)
+                ->where('periodo_academico', $clase->periodo_academico)->where('estado', 'activo')
+                ->orderBy('id')->get()->map(fn (Horario $bloque) => $this->bloqueHabitual(match ($bloque->id) {
+                    $origen->id => $destino,
+                    $destino->id => $origen,
+                    default => $bloque,
+                }))->all();
+
+            if (count($plan) !== (int) $asignacion->horas_asignadas) {
+                throw ValidationException::withMessages(['asignacion' => 'Completa los bloques pendientes desde Asignaciones antes de intercambiar estas clases.']);
+            }
+            $planes[$asignacion->id] = [$asignacion, $plan];
+        }
+
+        $bloqueOrigen = $this->bloqueHabitual($origen);
+        $bloqueDestino = $this->bloqueHabitual($destino);
+        // Liberar la clave única del primer bloque dentro de la transacción.
+        DB::table('horarios')->where('id', $origen->id)->update(['periodo_academico' => '~'.bin2hex(random_bytes(9))]);
+        foreach ([[$destino, $bloqueOrigen], [$origen, $bloqueDestino]] as [$clase, $bloque]) {
+            $clase->update($bloque + ['turno' => $bloque['hora_inicio'] < '12:00' ? 'mañana' : 'tarde']);
+        }
+        DB::table('horarios')->where('id', $origen->id)->update(['periodo_academico' => $origen->periodo_academico]);
+        foreach ($planes as [$asignacion, $plan]) {
+            $asignacion->update(['modo_programacion' => 'manual', 'bloques_manuales' => $plan]);
+        }
     }
 
     public function mover(int $id, array $destino): Horario
@@ -466,7 +565,7 @@ class HorarioService
                 throw ValidationException::withMessages(['horario' => 'La clase cambió. Actualiza el horario antes de reorganizarlo.']);
             }
             $nuevo = array_intersect_key($destino, $origen);
-            if (!collect($this->opcionesMovimiento($id))->contains(fn ($b) => $b['disponible'] && array_intersect_key($b, $origen) == $nuevo)) {
+            if (!collect($this->opcionesMovimiento($id, false))->contains(fn ($b) => $b['disponible'] && array_intersect_key($b, $origen) == $nuevo)) {
                 throw ValidationException::withMessages(['horario' => 'El destino no está disponible para esta duración. Revisa disponibilidad, recesos y ocupación del profesor, aula o grado.']);
             }
             $a = $this->obtenerAsignacionActiva($h->profesor_id, $h->curso_id, $h->grado_id, $h->institucion);

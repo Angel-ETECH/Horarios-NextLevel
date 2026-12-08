@@ -318,6 +318,7 @@ class HorarioController extends Controller
         $data = $request->validate([
             'dia_semana' => 'required|in:lunes,martes,miércoles,jueves,viernes,sábado',
             'hora_inicio' => 'required|date_format:H:i', 'hora_fin' => 'required|date_format:H:i',
+            'intercambio_id' => 'sometimes|integer|min:1',
             'origen' => 'required|array:dia_semana,hora_inicio,hora_fin',
             'origen.dia_semana' => 'required|string', 'origen.hora_inicio' => 'required|date_format:H:i',
             'origen.hora_fin' => 'required|date_format:H:i',
@@ -325,6 +326,18 @@ class HorarioController extends Controller
         return DB::transaction(function () use ($id, $data) {
             app(\App\Services\RecuperacionHorarioService::class)->bloquearAgenda();
             $antes = $this->crearSnapshotHistorial(Horario::with(['profesor', 'curso', 'grado', 'aula'])->findOrFail($id));
+            if (isset($data['intercambio_id'])) {
+                $relaciones = ['profesor', 'curso', 'grado', 'aula'];
+                $origen = Horario::with($relaciones)->findOrFail($id);
+                $destino = Horario::with($relaciones)->findOrFail($data['intercambio_id']);
+                $antesDestino = $this->crearSnapshotHistorial($destino);
+                $this->horarioService->intercambiar($origen, $destino, $data);
+                foreach ([[$origen, $antes], [$destino, $antesDestino]] as [$clase, $anterior]) {
+                    $this->historialService->registrarCambio($clase->id, 'actualizar', $anterior,
+                        $this->crearSnapshotHistorial($clase), 'Intercambio de clases del grado', auth()->id());
+                }
+                return response()->json(['success' => true, 'data' => [$origen, $destino]]);
+            }
             $h = $this->horarioService->mover($id, $data);
             $this->historialService->registrarCambio($id, 'actualizar', $antes, $this->crearSnapshotHistorial($h),
                 'Reorganización del horario habitual; aula y duración conservadas', auth()->id());

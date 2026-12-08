@@ -29,6 +29,7 @@ class Grado extends Model
     ];
 
     protected $casts = [
+        'horas_referencia' => 'array',
         'capacidad_maxima' => 'integer',
         'numero_estudiantes' => 'integer',
         'año_academico' => 'integer',

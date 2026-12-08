@@ -22,6 +22,29 @@ class PreferenciasHorarioService
         ];
     }
 
+    public function jornadas(string $nivel): array
+    {
+        if (!Schema::hasTable('preferencias_horario')) return [];
+
+        return DB::table('preferencias_horario')
+            ->whereIn('nivel', ["$nivel-manana", "$nivel-tarde"])
+            ->pluck('horas_referencia', 'nivel')
+            ->mapWithKeys(fn ($valor, $clave) => [
+                substr($clave, strlen($nivel) + 1) => json_decode($valor, true),
+            ])->all();
+    }
+
+    public function guardarJornada(string $nivel, string $turno, array $jornada): void
+    {
+        $ahora = now();
+        DB::table('preferencias_horario')->upsert([[
+            'nivel' => "$nivel-$turno",
+            'horas_referencia' => json_encode($jornada),
+            'created_at' => $ahora,
+            'updated_at' => $ahora,
+        ]], ['nivel'], ['horas_referencia', 'updated_at']);
+    }
+
     public function recesosParaExportacion(array $filtros): array
     {
         if (ExportService::tipoConsulta($filtros) !== 'grado') {

@@ -462,7 +462,7 @@
 
 
         <button
-            id="open-profesor-modal"
+            id="open-profesor-modal" data-abrir-al-llegar
             type="button"
             class="profesor-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white"
             style="background:linear-gradient(135deg,#1B3A6B,#0F2749);"

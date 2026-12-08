@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard | Next Level')
+@section('title', 'Inicio | Next Level')
 
-@section('page-title', 'Dashboard')
+@section('page-title', 'Inicio')
 
 @section('content')
 
@@ -115,7 +115,7 @@
                 Aquí puedes revisar la jornada académica, consultar los horarios y gestionar las asignaciones.
             </p>
             <nav aria-label="Accesos del panel" class="mt-5 flex flex-wrap gap-2">
-                <a href="{{ route('asignaciones.index') }}" class="rounded-full bg-red-700 px-4 py-2.5 text-sm font-bold hover:bg-red-800">
+                <a href="{{ route('asignaciones.index') }}#nueva-asignacion" class="rounded-full bg-red-700 px-4 py-2.5 text-sm font-bold hover:bg-red-800">
                     Ir a asignaciones
                 </a>
                 <a href="{{ route('horarios.index') }}" class="rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">
@@ -633,11 +633,7 @@
                 </div>
 
 
-                <p
-                    class="mt-1 text-sm text-slate-400"
-                >
-                    Accede directamente a las funciones principales.
-                </p>
+
 
             </div>
 
@@ -648,7 +644,7 @@
 
                 {{-- PROFESOR --}}
                 <a
-                    href="{{ route('profesores.index') }}"
+                    href="{{ route('profesores.index', ['accion' => 'agregar']) }}"
                     class="dashboard-action flex items-center gap-3 rounded-xl border border-transparent bg-slate-50 p-3.5 hover:border-indigo-200 hover:bg-indigo-50"
                 >
 
@@ -688,7 +684,7 @@
                         </p>
 
                         <p class="text-xs text-slate-400">
-                            Ir al módulo de profesores
+                            Registrar los datos de un docente
                         </p>
 
                     </div>
@@ -712,7 +708,7 @@
 
                 {{-- CURSO --}}
                 <a
-                    href="{{ route('cursos.index') }}"
+                    href="{{ route('cursos.index', ['accion' => 'agregar']) }}"
                     class="dashboard-action flex items-center gap-3 rounded-xl border border-transparent bg-slate-50 p-3.5 hover:border-red-200 hover:bg-red-50"
                 >
 
@@ -745,7 +741,7 @@
                         </p>
 
                         <p class="text-xs text-slate-400">
-                            Ir al módulo de cursos
+                            Registrar un curso y su duración
                         </p>
 
                     </div>
@@ -769,7 +765,7 @@
 
                 {{-- ASIGNACIÓN --}}
                 <a
-                    href="{{ route('asignaciones.index') }}"
+                    href="{{ route('asignaciones.index') }}#nueva-asignacion"
                     class="dashboard-action flex items-center gap-3 rounded-xl border border-transparent bg-slate-50 p-3.5 hover:border-blue-200 hover:bg-blue-50"
                 >
 

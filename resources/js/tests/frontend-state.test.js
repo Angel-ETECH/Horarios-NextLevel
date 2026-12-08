@@ -438,6 +438,7 @@ function assignmentFixture(get = async () => availability(4)) {
         observacionesInput: element(''), guardarTexto: {}, disponibilidadResumen: {},
         consultaDisponibilidad: 0, consultaRecesos: 0,
         horasDisponiblesActuales: null, configuracionRecesosLista: true,
+        tituloFormulario: {}, textoLimpiar: {},
         asignacionEditandoId: null,
         programacionManual: { validar: () => true, limpiar() {}, cargar() {} },
         asignaciones: [{ id: 1, aula_id: 1, profesor: { estado: 'activo' } }],
@@ -630,6 +631,39 @@ test('generation warnings account for current and other incomplete assignments',
     assert.equal(context.obtenerAvisoGeneracion({ data: {} }), null);
 });
 
+test('saved active assignments link to their grade schedule after the form resets', async () => {
+    const orden = [];
+    const payload = { institucion: 'academia', grado_id: 8, activo: true };
+    const context = loadFunctions(asignacionesSource, ['guardarAsignacion'], {
+        cargando: false, asignacionEditandoId: 12, URL,
+        validarFormulario: () => true, obtenerPayload: () => payload,
+        bloquearFormulario() {}, ocultarEstado() {}, obtenerAvisoGeneracion: () => null,
+        estadoAsignacion: {
+            dataset: { horariosUrl: '/horarios' },
+            focus: () => orden.push('foco'),
+        },
+        window: {
+            location: { origin: 'http://127.0.0.1:8000' },
+            axios: {
+                put: async (ruta, datos) => {
+                    assert.equal(ruta, '/api/asignaciones/12');
+                    assert.equal(datos, payload);
+                    return { data: { message: 'Asignación guardada.' } };
+                },
+            },
+        },
+        limpiarFormulario: () => orden.push('limpiar'),
+        mostrarEstado: (...args) => orden.push(args),
+        cargarAsignaciones: async () => orden.push('cargar'),
+    });
+    await context.guardarAsignacion();
+    assert.deepEqual(orden, [
+        'limpiar', [true, 'Asignación guardada.', null,
+            'http://127.0.0.1:8000/horarios?institucion=academia&grado=8#horarios-render-container'],
+        'foco', 'cargar',
+    ]);
+});
+
 test('activation shows a warning for partial generation and keeps existing guards', async () => {
     const { context, alerts, statuses } = assignmentFixture();
     let posts = 0;
@@ -693,7 +727,7 @@ test('changing weeks while loading cannot render the previous week', async () =>
     const rendered = [];
     let context;
     context = loadFunctions(horariosSource, ['cargarDatos'], {
-        cargando: false, recargaDatosPendiente: false, institucionActiva: 'colegio', semanaInput: { value: '2026-10-19' },
+        cargando: false, recargaDatosPendiente: false, estadoCargaHorario: 'cargando', institucionActiva: 'colegio', semanaInput: { value: '2026-10-19' },
         API: { horarios: 'horarios', grados: 'grados', disponibilidades: 'disponibilidades', configuraciones: 'configuraciones' },
         horariosCache: [], gradosCache: [], profesoresCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
         cargarTodasLasPaginas: (url, params) => {
@@ -719,7 +753,7 @@ test('changing institutions during loading fetches the latest institution before
     const rendered = [];
     let context;
     context = loadFunctions(horariosSource, ['cargarDatos'], {
-        cargando: false, recargaDatosPendiente: false, institucionActiva: 'colegio',
+        cargando: false, recargaDatosPendiente: false, estadoCargaHorario: 'cargando', institucionActiva: 'colegio',
         API: { horarios: 'horarios', grados: 'grados', disponibilidades: 'disponibilidades', configuraciones: 'configuraciones' },
         horariosCache: [], gradosCache: [], profesoresCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
         cargarTodasLasPaginas: (url, params) => {
@@ -739,6 +773,28 @@ test('changing institutions during loading fetches the latest institution before
     assert.deepEqual(requests, ['colegio', 'academia']);
     assert.deepEqual(rendered, [[2]]);
     assert.equal(context.cargando, false);
+});
+
+test('a failed schedules dependency is an error, and retry uses current data', async () => {
+    let fallar = true;
+    const context = loadFunctions(horariosSource, ['cargarDatos'], {
+        cargando: false, recargaDatosPendiente: false, estadoCargaHorario: 'cargando', institucionActiva: 'colegio', semanaInput: null,
+        API: { horarios: 'horarios', grados: 'grados', disponibilidades: 'disponibilidades', configuraciones: 'configuraciones', profesores: 'profesores' },
+        horariosCache: [], gradosCache: [], profesoresCache: [], disponibilidadesCache: [], configuracionesHorarioCache: [],
+        cargarTodasLasPaginas: async (url) => {
+            if (url === 'configuraciones' && fallar) throw new Error('No disponible');
+            return url === 'horarios' ? [{ id: 5 }] : [];
+        },
+        normalizarHorario: item => item, render() {},
+        console: { error() {} }, mostrarMensaje() {}, obtenerMensajeError: () => 'No se pudo cargar',
+    });
+    await context.cargarDatos();
+    assert.equal(context.estadoCargaHorario, 'error');
+    assert.equal(context.horariosCache.length, 0);
+    fallar = false;
+    await context.cargarDatos();
+    assert.equal(context.estadoCargaHorario, 'listo');
+    assert.equal(context.horariosCache[0].id, 5);
 });
 
 test('legacy active assignments show Aula pendiente in their row', () => {
@@ -791,11 +847,13 @@ test('editing retains unavailable references and leaves a missing aula unselecte
         observacionesInput: {}, guardarTexto: {}, asignacionEditandoId: null,
         programacionManual: { cargar() {} },
         document: { createElement: () => ({ dataset: {} }) },
-        window: { scrollTo() {} }, avisar() {}, actualizarCustomSelect() {},
+        tituloFormulario: { focus() {} }, textoLimpiar: {}, avisar() {}, actualizarCustomSelect() {},
         actualizarContadorObservaciones() {}, actualizarTodosCustomSelect() {},
         actualizarResumenDisponibilidad() {}, actualizarResumenRecesos() {}, ocultarEstado() {},
     });
     context.editarAsignacion(1);
+    assert.equal(context.tituloFormulario.textContent, 'Editar asignación');
+    assert.equal(context.textoLimpiar.textContent, 'Cancelar edición');
     for (const [field, id] of [['profesorSelect', '7'], ['cursoSelect', '8'], ['gradoSelect', '9']]) {
         assert.equal(context[field].value, id);
         assert.equal(context[field].selectedOptions[0].dataset.noDisponible, '1');

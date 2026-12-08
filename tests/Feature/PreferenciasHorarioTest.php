@@ -13,6 +13,58 @@ class PreferenciasHorarioTest extends ProgramacionAsignacionTest
         (require database_path('migrations/2026_11_25_000001_create_preferencias_horario.php'))->up();
     }
 
+    public function test_jornada_visual_del_profesor_conserva_el_otro_turno_y_las_clases(): void
+    {
+        (require database_path('migrations/2026_11_27_000001_add_horas_referencia_to_profesores.php'))->up();
+        $this->crearClase();
+        $profesor = Profesor::firstOrFail();
+        $ruta = '/api/referencias-profesores/'.$profesor->id;
+        $this->putJson($ruta, ['horas_referencia' => ['14:00 - 15:00']])->assertOk();
+        $clases = Horario::orderBy('id')->get()->toArray();
+        $this->putJson($ruta.'/jornadas/manana', [
+            'inicio' => '07:30', 'fin' => '09:00', 'duracion' => 45,
+        ])->assertOk()->assertJsonPath('data', ['07:30 - 08:15', '08:15 - 09:00', '14:00 - 15:00']);
+        $this->assertSame($clases, Horario::orderBy('id')->get()->toArray());
+        $this->putJson($ruta.'/jornadas/manana', [
+            'inicio' => '07:30', 'fin' => '13:00', 'duracion' => 45,
+        ])->assertUnprocessable()->assertJsonValidationErrors('fin');
+        $this->assertSame(['07:30 - 08:15', '08:15 - 09:00', '14:00 - 15:00'], $profesor->fresh()->horas_referencia);
+    }
+
+    public function test_jornadas_visuales_son_independientes_y_conservan_las_clases(): void
+    {
+        $this->crearClase();
+        $antes = Horario::get()->toArray();
+        $manana = ['inicio' => '07:30', 'fin' => '13:00', 'duracion' => 45];
+        $tarde = ['inicio' => '14:00', 'fin' => '18:00', 'duracion' => 90];
+        $this->putJson('/api/referencias-horario/primaria/jornadas/manana', $manana)->assertOk();
+        $this->putJson('/api/referencias-horario/primaria/jornadas/tarde', $tarde)->assertOk();
+        $this->putJson('/api/referencias-horario/primaria/jornadas/tarde', [...$tarde, 'duracion' => 0])
+            ->assertUnprocessable()->assertJsonValidationErrors('duracion');
+        $this->getJson('/api/publico/referencias-horario')->assertOk()
+            ->assertJsonPath('data.0.jornadas.manana', $manana)
+            ->assertJsonPath('data.0.jornadas.tarde', $tarde)
+            ->assertJsonPath('data.1.jornadas', [])
+            ->assertJsonPath('data.2.jornadas', []);
+        $this->assertSame($antes, Horario::get()->toArray());
+    }
+    public function test_un_grado_puede_personalizar_sus_horas_y_volver_al_nivel(): void
+    {
+        (require database_path('migrations/2026_12_08_000001_add_horas_referencia_to_grados.php'))->up();
+        $this->crearClase();
+        $grado = Grado::firstOrFail();
+        $ruta = '/api/referencias-grados/'.$grado->id;
+        $rangos = ['08:00 - 08:45'];
+        $antes = Horario::get()->toArray();
+
+        $this->putJson($ruta, ['horas_referencia' => $rangos])->assertOk();
+        $this->putJson('/api/referencias-horario/primaria/horas', ['horas_referencia' => ['07:00 - 07:45']])->assertOk();
+        $this->assertSame($rangos, $grado->fresh()->horas_referencia);
+        $this->putJson($ruta, ['usar_nivel' => true])->assertOk();
+        $this->assertNull($grado->fresh()->horas_referencia);
+        $this->assertSame($antes, Horario::get()->toArray());
+    }
+
     public function test_referencias_visuales_no_modifican_clases_y_son_independientes(): void
     {
         $this->crearClase();

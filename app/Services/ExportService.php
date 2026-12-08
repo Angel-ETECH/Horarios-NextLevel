@@ -10,10 +10,16 @@ use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 
 class ExportService
 {
     protected string $path = 'exports/';
+
+    private function nombreArchivoGuardado(string $extension): string
+    {
+        return 'horario_'.now()->format('Y-m-d_H-i-s').'_' . Str::uuid().'.'.$extension;
+    }
 
     public static function tipoConsulta(array $filtros): ?string
     {
@@ -182,7 +188,7 @@ class ExportService
     {
         $export = new HorarioExport($horarios, $titulo, $filtros);
 
-        $nombre = 'horario_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+        $nombre = $this->nombreArchivoGuardado('xlsx');
         $ruta = $this->path . $nombre;
 
         Excel::store($export, $ruta, 'public');
@@ -212,7 +218,7 @@ class ExportService
             'filtros' => $filtros,
         ]);
 
-        $nombre = 'horario_' . now()->format('Y-m-d_H-i-s') . '.pdf';
+        $nombre = $this->nombreArchivoGuardado('pdf');
         $ruta = $this->path . $nombre;
 
         Storage::disk('public')->put($ruta, $pdf->output());
@@ -253,7 +259,7 @@ class ExportService
      */
     public function toCsv(Collection $horarios, string $titulo = 'Horario Académico'): string
     {
-        $nombre = 'horario_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $nombre = $this->nombreArchivoGuardado('csv');
         $ruta = $this->path . $nombre;
 
         $handle = fopen('php://temp', 'r+');

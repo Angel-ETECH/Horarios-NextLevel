@@ -80,6 +80,58 @@ class ProgramacionAsignacionTest extends TestCase
         $this->assertSame(2, Horario::count());
     }
 
+    public function test_intercambia_cursos_del_mismo_docente_y_conserva_el_plan(): void
+    {
+        $matematicas = $this->crearManual();
+        $curso = Curso::create(['codigo' => 'C2', 'nombre' => 'Comunicación', 'nivel' => 'primaria']);
+        $jueves = ['dia_semana' => 'jueves', 'hora_inicio' => '07:00', 'hora_fin' => '07:45'];
+        $comunicacion = $this->postJson('/api/asignaciones', array_replace($this->datos, [
+            'curso_id' => $curso->id, 'horas_asignadas' => 1,
+            'modo_programacion' => 'manual', 'bloques_manuales' => [$jueves],
+        ]))->assertCreated()->json('data.id');
+        $origen = Horario::where('curso_id', $this->datos['curso_id'])->orderBy('hora_inicio')->firstOrFail();
+        $destino = Horario::where('curso_id', $curso->id)->firstOrFail();
+        $this->getJson('/api/horarios/'.$origen->id.'/opciones-movimiento')->assertOk()
+            ->assertJsonFragment(['intercambio_id' => $destino->id]);
+        $this->postJson('/api/horarios/'.$origen->id.'/mover', $jueves + [
+            'origen' => $this->plan[0], 'intercambio_id' => $destino->id,
+        ])->assertOk()->assertJsonCount(2, 'data');
+
+        $this->assertSame('jueves', $origen->fresh()->dia_semana);
+        $this->assertSame('martes', $destino->fresh()->dia_semana);
+        $this->assertSame([$jueves, $this->plan[1]], ProfesorCurso::findOrFail($matematicas)->bloques_manuales);
+        $this->assertSame([$this->plan[0]], ProfesorCurso::findOrFail($comunicacion)->bloques_manuales);
+        $this->assertSame(2, DB::table('historial_cambios')->where('motivo', 'Intercambio de clases del grado')->count());
+    }
+
+    public function test_intercambio_requiere_disponibilidad_del_otro_docente(): void
+    {
+        $this->crearManual();
+        $curso = Curso::create(['codigo' => 'C2', 'nombre' => 'Comunicación', 'nivel' => 'primaria']);
+        $profesor = Profesor::firstOrFail()->replicate();
+        $profesor->fill(['codigo' => 'P2', 'dni' => '87654321', 'email' => 'p2@example.test'])->save();
+        $jueves = ['dia_semana' => 'jueves', 'hora_inicio' => '07:00', 'hora_fin' => '07:45'];
+        app(DisponibilidadService::class)->reemplazar($profesor->id, 'colegio', [$jueves]);
+        $this->postJson('/api/asignaciones', array_replace($this->datos, [
+            'profesor_id' => $profesor->id, 'curso_id' => $curso->id, 'horas_asignadas' => 1,
+            'modo_programacion' => 'manual', 'bloques_manuales' => [$jueves],
+        ]))->assertCreated();
+        $origen = Horario::where('curso_id', $this->datos['curso_id'])->orderBy('hora_inicio')->firstOrFail();
+        $destino = Horario::where('curso_id', $curso->id)->firstOrFail();
+        $payload = $jueves + ['origen' => $this->plan[0], 'intercambio_id' => $destino->id];
+
+        $this->postJson('/api/horarios/'.$origen->id.'/mover', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('disponibilidad');
+        $this->assertSame('martes', $origen->fresh()->dia_semana);
+        $this->assertSame('jueves', $destino->fresh()->dia_semana);
+
+        app(DisponibilidadService::class)->reemplazar($profesor->id, 'colegio', [$jueves, $this->plan[0]]);
+        $this->postJson('/api/horarios/'.$origen->id.'/mover', $payload)->assertOk();
+        $this->assertSame('jueves', $origen->fresh()->dia_semana);
+        $this->assertSame('martes', $destino->fresh()->dia_semana);
+        $this->assertEquals($profesor->id, $destino->fresh()->profesor_id);
+    }
+
     public function test_automatic_save_only_generates_the_saved_assignment(): void
     {
         $curso = Curso::create(['codigo' => 'C2', 'nombre' => 'Arte', 'nivel' => 'primaria']);

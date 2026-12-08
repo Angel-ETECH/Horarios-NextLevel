@@ -484,7 +484,7 @@
 
 
         <button
-            id="open-curso-modal"
+            id="open-curso-modal" data-abrir-al-llegar
             type="button"
             class="
                 curso-btn-primary

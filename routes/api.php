@@ -117,7 +117,15 @@ Route::prefix('publico')->group(function () {
 // ============================================
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/administradores/acceso', [\App\Http\Controllers\Api\AdministradorController::class, 'acceso']);
+    Route::apiResource('administradores', \App\Http\Controllers\Api\AdministradorController::class)
+        ->parameters(['administradores' => 'administrador'])->except('show');
+    Route::post('/administradores/{administrador}/transferir', [\App\Http\Controllers\Api\AdministradorController::class, 'transferir'])
+        ->middleware('throttle:6,1');
     Route::get('/referencias-profesores', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'referenciasProfesores']);
+    Route::put('/referencias-horario/{nivel}/jornadas/{turno}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateJornada']);
+    Route::put('/referencias-grados/{grado}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateGrado']);
+    Route::put('/referencias-profesores/{profesor}/jornadas/{turno}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateJornadaProfesor']);
     Route::put('/referencias-profesores/{profesor}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateProfesor']);
     Route::put('/referencias-horario/{nivel}', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'update']);
     Route::put('/referencias-horario/{nivel}/horas', [\App\Http\Controllers\Api\PreferenciasHorarioController::class, 'updateHoras']);
