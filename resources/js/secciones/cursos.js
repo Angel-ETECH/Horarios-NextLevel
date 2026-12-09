@@ -1042,13 +1042,19 @@ document.addEventListener('DOMContentLoaded', () => {
         formulario.reset();
 
 
+        codigoInput.value = '';
+
+        codigoInput.placeholder =
+            'Se genera automáticamente';
+
         codigoInput.readOnly =
             true;
 
 
-        codigoInput.classList.remove(
+        codigoInput.classList.add(
             'bg-slate-100',
-            'cursor-not-allowed'
+            'cursor-not-allowed',
+            'text-slate-500'
         );
 
 
@@ -1066,7 +1072,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         duracionInput.value =
-            '60';
+            '45';
 
 
         colorInput.value =
@@ -1119,12 +1125,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setTimeout(
             () => {
-
-                if (!editar) {
-                    codigoInput.focus();
-                } else {
-                    nombreInput.focus();
-                }
+                nombreInput.focus();
             },
             100
         );
@@ -1194,7 +1195,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ) {
 
         if (
-                        !datos.nombre ||
+            !datos.nombre ||
             !datos.nivel ||
             !datos.tipo
         ) {
@@ -1268,11 +1269,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return {
 
-            codigo:
-                codigoInput.value
-                    .trim()
-                    .toUpperCase(),
-
             nombre:
                 nombreInput.value
                     .trim(),
@@ -1339,6 +1335,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
 
+                const esEdicion = cursoEditandoId !== null;
+
                 submitButton.disabled =
                     true;
 
@@ -1352,10 +1350,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let respuesta;
 
 
-                if (
-                    cursoEditandoId !==
-                    null
-                ) {
+                if (esEdicion) {
 
                     respuesta =
                         await axios.put(
@@ -1376,19 +1371,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 cerrarCursoModal();
 
 
+                const codigoGenerado = respuesta.data?.data?.codigo;
                 mostrarToast(
-                    respuesta.data?.message ||
-                    (
-                        cursoEditandoId
-                            ? 'Curso actualizado correctamente.'
-                            : 'Curso creado correctamente.'
-                    ),
+                    esEdicion
+                        ? 'Curso actualizado correctamente.'
+                        : (codigoGenerado
+                            ? `Curso creado con código ${codigoGenerado}`
+                            : 'Curso creado correctamente.'),
                     'success'
                 );
 
 
-                paginaActual =
-                    1;
+                if (!esEdicion) {
+                    paginaActual = 1;
+                }
 
 
                 await Promise.all([
@@ -2595,7 +2591,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     codigoInput.classList.add(
                         'bg-slate-100',
-                        'cursor-not-allowed'
+                        'cursor-not-allowed',
+                        'text-slate-500'
                     );
 
 
@@ -2630,7 +2627,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     duracionInput.value =
                         String(
                             curso.duracion_minutos ??
-                            60
+                            45
                         );
 
 

@@ -23,7 +23,6 @@ class CursoRequest extends FormRequest
         }
 
         return [
-            'codigo' => ['sometimes', 'string', 'max:20', Rule::unique('cursos')->ignore($cursoId)],
             'nombre' => 'required|string|max:100',
             'descripcion' => 'nullable|string',
             'horas_semanales' => 'required|integer|min:1|max:30',
@@ -40,8 +39,7 @@ class CursoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.unique' => 'El código del curso ya está registrado',
-            'duracion_minutos.in' => 'Elige una duración entre 30 y 60 minutos en pasos de 5.',
+            'duracion_minutos.in' => 'La duración debe ser 30, 45, 60, 90 o 120 minutos',
             'color.regex' => 'El color debe ser un código hexadecimal válido (ej: #FF0000)'
         ];
     }

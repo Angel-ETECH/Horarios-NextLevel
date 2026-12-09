@@ -20,7 +20,6 @@ class GradoRequest extends FormRequest
         $currentYear = Carbon::now()->year;
 
         return [
-            'codigo' => ['sometimes', 'string', 'max:20', Rule::unique('grados')->ignore($gradoId)],
             'nivel' => 'required|in:primaria,secundaria,academia',
             'grado' => 'required|string|max:20',
             'seccion' => 'required|string|max:5',
@@ -41,8 +40,8 @@ class GradoRequest extends FormRequest
     {
         return [
             'codigo.unique' => 'El código del grado ya está registrado',
-            'numero_estudiantes.max' => 'Indica hasta 200 plazas para el grupo.',
-            'año_academico.min' => 'Indica un año académico vigente o el año anterior.',
+            'numero_estudiantes.max' => 'El número de estudiantes no puede exceder la capacidad máxima del grado',
+            'año_academico.min' => 'El año académico debe ser vigente o posterior'
         ];
     }
 

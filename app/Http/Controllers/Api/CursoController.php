@@ -63,24 +63,25 @@ class CursoController extends Controller
     public function store(CursoRequest $request)
     {
         try {
-            DB::beginTransaction();
-
+            $curso = DB::transaction(function () use ($request) {
             $data = $request->validated();
+            unset($data['codigo']);
             $data['usar_duracion_curso'] = true;
             if (isset($data['niveles'])) {
                 $data['nivel'] = count($data['niveles']) === 1 ? $data['niveles'][0] : 'todos';
             }
             $curso = Curso::create($data);
 
-            $this->historialService->registrarEvento(
-                'cursos',
-                'crear',
-                null,
-                $this->snapshotCurso($curso),
-                'Curso creado'
-            );
+                    $this->historialService->registrarEvento(
+                        'cursos',
+                        'crear',
+                        null,
+                        $this->snapshotCurso($curso),
+                        'Curso creado'
+                    );
 
-            DB::commit();
+                    return $curso;
+            });
 
             return response()->json([
                 'status' => 'success',
@@ -89,7 +90,6 @@ class CursoController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'status' => 'error',
                 'message' => 'Error al crear el curso: ' . $e->getMessage()
@@ -105,6 +105,7 @@ class CursoController extends Controller
             $curso = Curso::findOrFail($id);
             $datosAnteriores = $this->snapshotCurso($curso);
             $data = $request->validated();
+            unset($data['codigo']);
             $data['usar_duracion_curso'] = (int) $data['duracion_minutos'] !== (int) $curso->duracion_minutos
                 || (bool) $curso->usar_duracion_curso;
             if (($data['niveles'] ?? null) === null) {

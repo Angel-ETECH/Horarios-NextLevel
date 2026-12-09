@@ -15,5 +15,11 @@ trait GeneraCodigoAutomatico
 
             $modelo->codigo = app(CodigoSecuencialService::class)->siguiente($modelo->getTable(), true);
         });
+
+        static::updating(function ($modelo) {
+            if ($modelo->isDirty('codigo')) {
+                $modelo->codigo = $modelo->getOriginal('codigo');
+            }
+        });
     }
 }

@@ -3,30 +3,46 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Aula;
+use Illuminate\Database\Seeder;
 
 class AulaSeeder extends Seeder
 {
     public function run(): void
     {
         $aulas = [
-            ['codigo' => 'A-101', 'nombre' => 'Aula 101', 'capacidad' => 30, 'tipo' => 'aula_normal', 'nivel' => 'todos', 'equipamiento' => 'Proyector, Pizarra acrílica', 'activo' => 1],
-            ['codigo' => 'A-102', 'nombre' => 'Aula 102', 'capacidad' => 35, 'tipo' => 'aula_normal', 'nivel' => 'todos', 'equipamiento' => 'Proyector, Aire acondicionado', 'activo' => 1],
-            ['codigo' => 'A-201', 'nombre' => 'Aula 201', 'capacidad' => 25, 'tipo' => 'aula_normal', 'nivel' => 'secundaria', 'equipamiento' => 'Proyector, Aire acondicionado', 'activo' => 1],
-            ['codigo' => 'A-202', 'nombre' => 'Aula 202', 'capacidad' => 30, 'tipo' => 'aula_normal', 'nivel' => 'secundaria', 'equipamiento' => 'Proyector, Pizarra digital', 'activo' => 1],
-            ['codigo' => 'LAB-01', 'nombre' => 'Taller de Karate', 'capacidad' => 20, 'tipo' => 'taller', 'nivel' => 'todos', 'equipamiento' => 'Microscopios, Reactivos, Proyector', 'activo' => 1],
-            ['codigo' => 'LAB-02', 'nombre' => 'Auditorio de Computación', 'capacidad' => 25, 'tipo' => 'auditorio', 'nivel' => 'todos', 'equipamiento' => '30 PCs, Proyector, Aire acondicionado', 'activo' => 1],
-            ['codigo' => 'TALLER-01', 'nombre' => 'Taller de Arte', 'capacidad' => 20, 'tipo' => 'taller', 'nivel' => 'todos', 'equipamiento' => 'Mesas de trabajo, Materiales de arte', 'activo' => 1],
-            ['codigo' => 'AUD-01', 'nombre' => 'Auditorio Principal', 'capacidad' => 100, 'tipo' => 'auditorio', 'nivel' => 'todos', 'equipamiento' => 'Proyector, Sonido, Aire acondicionado', 'activo' => 1],
-            ['codigo' => 'VIR-01', 'nombre' => 'Aula Virtual 1', 'capacidad' => 50, 'tipo' => 'virtual', 'nivel' => 'todos', 'equipamiento' => 'Plataforma Zoom, Pizarra digital', 'activo' => 1],
-            ['codigo' => 'A-301', 'nombre' => 'Aula 301', 'capacidad' => 40, 'tipo' => 'aula_normal', 'nivel' => 'academia', 'equipamiento' => 'Proyector, Aire acondicionado', 'activo' => 1],
+            ['Aula 101', 30, 'ambos', 'aula_normal'],
+            ['Aula 102', 30, 'ambos', 'aula_normal'],
+            ['Aula 201', 35, 'ambos', 'aula_normal'],
+            ['Aula 202', 35, 'ambos', 'aula_normal'],
+            ['Aula 301', 40, 'ambos', 'aula_normal'],
+            ['Aula 302', 40, 'ambos', 'aula_normal'],
+            ['Aula 401', 35, 'colegio', 'aula_normal'],
+            ['Aula 402', 35, 'colegio', 'aula_normal'],
+            ['Aula 501', 35, 'colegio', 'aula_normal'],
+            ['Auditorio principal', 120, 'ambos', 'auditorio'],
         ];
 
-        foreach ($aulas as $aula) {
-            Aula::create($aula);
+        foreach ($aulas as $indice => [$nombre, $capacidad, $institucion, $tipo]) {
+            $codigo = 'AUL-'.str_pad((string) ($indice + 1), 3, '0', STR_PAD_LEFT);
+
+            Aula::updateOrCreate(
+                ['codigo' => $codigo],
+                [
+                    'nombre' => $nombre,
+                    'capacidad' => $capacidad,
+                    'tipo' => $tipo,
+                    'nivel' => 'todos',
+                    'institucion' => $institucion,
+                    'equipamiento' => $tipo === 'auditorio'
+                        ? 'Proyector, sistema de sonido y asientos para actividades grupales'
+                        : 'Pizarra y proyector',
+                    'activo' => true,
+                    'observaciones' => 'Espacio activo para horario completo.',
+                ]
+            );
         }
 
-        $this->command->info('✅ ' . count($aulas) . ' aulas creados');
+        $this->command->info('✅ '.count($aulas).' espacios preparados (10 aulas y 1 auditorio).');
     }
 }

@@ -3,99 +3,71 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Profesor;
+use Illuminate\Database\Seeder;
 
 class ProfesorSeeder extends Seeder
 {
     public function run(): void
     {
+        // Nombres identificables del listado GENERAL del Excel. Los datos de
+        // contacto se completan con valores reservados para pruebas.
         $profesores = [
-            [
-                'codigo' => 'DOC-001',
-                'institucion' => 'ambos',
-                'nombre' => 'Carlos',
-                'apellido_paterno' => 'García',
-                'apellido_materno' => 'Pérez',
-                'email' => 'carlos.garcia@academia.edu',
-                'telefono' => '987654321',
-                'dni' => '12345678',
-                'sexo' => 'masculino',
-                'fecha_nacimiento' => '1985-06-15',
-                'especialidad' => 'Matemáticas',
-                'carga_horaria_maxima' => 30,
-                'estado' => 'activo',
-                'observaciones' => 'Profesor con 10 años de experiencia'
-            ],
-            [
-                'codigo' => 'DOC-002',
-                'institucion' => 'ambos',
-                'nombre' => 'María',
-                'apellido_paterno' => 'Rodríguez',
-                'apellido_materno' => 'López',
-                'email' => 'maria.rodriguez@academia.edu',
-                'telefono' => '987654322',
-                'dni' => '87654321',
-                'sexo' => 'femenino',
-                'fecha_nacimiento' => '1990-03-20',
-                'especialidad' => 'Comunicación',
-                'carga_horaria_maxima' => 28,
-                'estado' => 'activo',
-                'observaciones' => 'Especialista en lingüística'
-            ],
-            [
-                'codigo' => 'DOC-003',
-                'institucion' => 'ambos',
-                'nombre' => 'Juan',
-                'apellido_paterno' => 'Martínez',
-                'apellido_materno' => 'Sánchez',
-                'email' => 'juan.martinez@academia.edu',
-                'telefono' => '987654323',
-                'dni' => '23456789',
-                'sexo' => 'masculino',
-                'fecha_nacimiento' => '1988-11-05',
-                'especialidad' => 'Ciencias Naturales',
-                'carga_horaria_maxima' => 32,
-                'estado' => 'activo',
-                'observaciones' => 'Biólogo con maestría'
-            ],
-            [
-                'codigo' => 'DOC-004',
-                'institucion' => 'ambos',
-                'nombre' => 'Ana',
-                'apellido_paterno' => 'Torres',
-                'apellido_materno' => 'Flores',
-                'email' => 'ana.torres@academia.edu',
-                'telefono' => '987654324',
-                'dni' => '34567890',
-                'sexo' => 'femenino',
-                'fecha_nacimiento' => '1992-08-30',
-                'especialidad' => 'Inglés',
-                'carga_horaria_maxima' => 25,
-                'estado' => 'activo',
-                'observaciones' => 'Certificada en Cambridge'
-            ],
-            [
-                'codigo' => 'DOC-005',
-                'nombre' => 'Luis',
-                'apellido_paterno' => 'Ramírez',
-                'apellido_materno' => 'Gómez',
-                'email' => 'luis.ramirez@academia.edu',
-                'telefono' => '987654325',
-                'dni' => '45678901',
-                'sexo' => 'masculino',
-                'fecha_nacimiento' => '1978-01-12',
-                'especialidad' => 'Historia',
-                'carga_horaria_maxima' => 26,
-                'estado' => 'activo',
-                'observaciones' => 'Historiador con 15 años'
-            ]
+            ['Paulo Sergio', 'Acho', 'Guerra', 'Docencia general'],
+            ['Lenny', 'Marquez', 'Saquiray', 'Álgebra, Razonamiento matemático y Química'],
+            ['Javier Elvis', 'Alor', 'Pardo', 'Geografía y Cívica'],
+            ['Julio Cesar', 'Becerra', 'Cabanillas', 'Razonamiento verbal y Lenguaje'],
+            ['Alex', 'Ccanto', 'Sancho', 'Historia y Filosofía'],
+            ['Roberto', 'Dominguez', null, 'Química'],
+            ['Richard', 'Gallo', 'Perez', 'Geografía, Cívica y Economía'],
+            ['Roger', 'Ingles', null, 'Inglés'],
+            ['Nicson', 'Izquierdo', 'Melendez', 'Literatura'],
+            ['Luis Saúl', 'Rodriguez', 'Mendoza', 'Física'],
+            ['Angel Luis', 'Lucashevich', 'Sandoval', 'Biología'],
+            ['Paul Albert', 'Mateo', 'Zorrilla', 'Razonamiento matemático y Aritmética'],
+            ['Carlos', 'Monares', 'Wualde', 'Álgebra y Física'],
+            ['Yddo Paul', 'Peralta', 'Ynuma', 'Física y Trigonometría'],
+            ['Felix', 'Pormachi', 'Lliuyacc', 'Geometría y Física'],
+            ['Javier G.', 'Pormachi', 'Lliuyacc', 'Razonamiento matemático y Trigonometría'],
+            ['Jean Paul', 'Sandoval', 'Tello', 'Ajedrez, Educación física y Tutoría'],
+            ['Alexander Antonio', 'Silva', 'Toratto', 'Aritmética y Razonamiento matemático'],
+            ['Angel Luis', 'Toboada', 'Mendoza', 'Aritmética'],
+            ['Miguel Angel', 'Torres', 'Garcia', 'Química y Álgebra'],
+            ['Roy Anderson', 'Villareal', 'Mejia', 'Historia'],
+            ['Docente', 'Irarica', 'Sanchez', 'Lenguaje y Biología'],
+            ['Vianca', 'Comunicacion', null, 'Comunicación y Razonamiento verbal'],
+            ['Docente', 'Religion', null, 'Educación religiosa'],
+            ['Tomy', 'Prueba', null, 'Educación física'],
+            ['Ciro', 'Prueba', null, 'Historia universal'],
+            ['Ilasaka', 'Prueba', null, 'Razonamiento verbal'],
+            ['Docente', 'Danzas', null, 'Danzas'],
+            ['Cristian', 'Zevallos', 'Tavera', 'Docencia general'],
+            ['Vicente', 'Albornoz', 'Minaya', 'Docencia general'],
+            ['Yajaira', 'Almeida', 'Loarte', 'Docencia general'],
+            ['Lledith', 'Paima', 'Paima', 'Docencia general'],
         ];
 
-        foreach ($profesores as $profesor) {
-            Profesor::create($profesor);
+        foreach ($profesores as $indice => [$nombre, $apellidoPaterno, $apellidoMaterno, $especialidad]) {
+            $numero = $indice + 1;
+
+            Profesor::updateOrCreate(
+                ['codigo' => 'PROF-'.str_pad((string) $numero, 3, '0', STR_PAD_LEFT)],
+                [
+                    'nombre' => $nombre,
+                    'apellido_paterno' => $apellidoPaterno,
+                    'apellido_materno' => $apellidoMaterno,
+                    'email' => 'profesor'.str_pad((string) $numero, 3, '0', STR_PAD_LEFT).'@example.test',
+                    'dni' => (string) (70000000 + $numero),
+                    'especialidad' => $especialidad,
+                    'carga_horaria_maxima' => 30,
+                    'carga_horaria_actual' => 0,
+                    'estado' => 'activo',
+                    'institucion' => 'ambos',
+                    'observaciones' => 'Registro de prueba basado en HORARIO_ACTUAL__0002.xlsx.',
+                ]
+            );
         }
 
-        $this->command->info('✅ ' . count($profesores) . ' profesores creados');
+        $this->command->info('✅ '.count($profesores).' profesores de prueba preparados');
     }
 }
