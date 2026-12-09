@@ -47,7 +47,7 @@ class CambiosAcademicosTest extends ProgramacionAsignacionTest
             'nombre' => 'Compartida', 'capacidad' => 30, 'tipo' => 'aula_normal', 'institucion' => 'ambos',
         ])->assertCreated()->json('data');
         $this->assertSame('AUL-001', $aula['codigo']);
-        $this->assertSame('todos', $aula['nivel']);
+        $this->assertArrayNotHasKey('nivel', $aula);
         $curso = $this->postJson('/api/cursos', $this->cursoPayload())->assertCreated()->json('data');
         $this->assertSame('CUR-001', $curso['codigo']);
         $this->assertSame(['primaria', 'secundaria'], $curso['niveles']);
@@ -97,7 +97,7 @@ class CambiosAcademicosTest extends ProgramacionAsignacionTest
             'dni' => '87654321', 'sexo' => 'masculino', 'estado' => 'activo',
             'institucion' => 'ambos', 'carga_horaria_maxima' => 40,
         ])->assertCreated()->json('data');
-        $this->assertSame('DOC-001', $profesor['codigo']);
+        $this->assertSame('PROF-001', $profesor['codigo']);
         $grado = $this->postJson('/api/grados', [
             'nivel' => 'academia', 'grado' => 'Aula 2', 'seccion' => 'A1',
             'capacidad_maxima' => 30, 'numero_estudiantes' => 10,
